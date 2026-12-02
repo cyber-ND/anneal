@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- ANNEAL mark: a die with its pins, the same glyph the console wears.
+       Drawn to stay legible at 32px, so the pins are heavy and the core is solid. -->
+  <rect width="256" height="256" rx="56" fill="#0B0F14"/>
+  <g stroke="#F2A73B" stroke-width="11" stroke-linecap="round">
+    <!-- pins: left, right, top, bottom -->
+    <path d="M34 98h28M34 128h28M34 158h28"/>
+    <path d="M194 98h28M194 128h28M194 158h28"/>
+    <path d="M98 34v28M128 34v28M158 34v28"/>
+    <path d="M98 194v28M128 194v28M158 194v28"/>
+  </g>
+  <rect x="62" y="62" width="132" height="132" rx="16" fill="none" stroke="#F2A73B" stroke-width="12"/>
+  <rect x="100" y="100" width="56" height="56" rx="8" fill="#F2A73B"/>
+</svg>
