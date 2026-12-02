@@ -1,5 +1,17 @@
 node_modules/
 *.log
 scratch/
+
+# generated: calldata built from the current page, rebuilt on demand
 ui/deweb-txs.json
 ui/tapesend-txs.json
+
+# never commit anything that can sign. This repo is public.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+keystore/
+wallet.json
+secrets/
