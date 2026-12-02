@@ -4,6 +4,8 @@ An agent whose decision policy is a TapeOut circuit on X Layer, which watches ho
 its own decisions turn out and publishes a provably better successor when the
 evidence justifies the cost.
 
+**Live: https://anneal.brainycyber.com**
+
 No dependencies anywhere. `node_modules` is empty and stays that way.
 
 ## Run it
@@ -65,8 +67,10 @@ currently cost nothing: `DomainBinding.monthlyFee()` returns zero.
 
 ## Deploying
 
-The console is a single committed file with no build step, so a container just
-serves it.
+Pushing to `main` deploys to Cloudflare Pages: build `node scripts/build-ui.mjs`,
+output `dist`. Nothing else is configured, because the page has no backend.
+
+A container is also available if you would rather host it yourself.
 
 ```bash
 docker build -t anneal .
