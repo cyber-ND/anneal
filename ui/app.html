@@ -1,0 +1,1333 @@
+<title>ANNEAL Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Five named views behind a top nav, generous type, soft cards.
+   Mono is reserved for data that is genuinely code; everything the reader has
+   to understand is set in Inter. */
+:root{
+  --a-l:#a8620a; --a-d:#f2a73b;
+  --accent:var(--a-l);
+  --accent-soft:color-mix(in srgb, var(--accent) 11%, transparent);
+  --accent-line:color-mix(in srgb, var(--accent) 38%, transparent);
+
+  --bg:#faf9f7; --panel:#ffffff; --panel-2:#f4f2ee; --raise:#ffffff;
+  --line:#e6e2da; --line-2:#d3cdc1;
+  --fg:#17191b; --fg-2:#3f4347; --muted:#676b70; --dim:#6f6f6b;
+  --good:#15724a; --warn:#9a5a08; --bad:#b32f45;
+  --grid:#ebe8e1;
+  --shadow:0 1px 2px rgba(20,18,14,.05), 0 8px 24px -12px rgba(20,18,14,.14);
+  --shadow-up:0 2px 4px rgba(20,18,14,.06), 0 18px 40px -16px rgba(20,18,14,.22);
+
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
+  --body:Inter,system-ui,-apple-system,sans-serif;
+  --r:14px; --r-sm:9px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+:root[data-accent="tapeout"]  { --a-l:#146c43; --a-d:#4ade9b; }
+:root[data-accent="plasma"]   { --a-l:#07707f; --a-d:#3ad6e8; }
+:root[data-accent="dopant"]   { --a-l:#5540bd; --a-d:#9b82ff; }
+:root[data-accent="phosphor"] { --a-l:#0f6a44; --a-d:#3ad996; }
+:root[data-accent="quench"]   { --a-l:#ab2c4d; --a-d:#ff5d7d; }
+:root[data-accent="sapphire"] { --a-l:#1a56ad; --a-d:#5fa2ff; }
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --accent:var(--a-d);
+    --bg:#080a0e; --panel:#10151c; --panel-2:#161d26; --raise:#141b24;
+    --line:#1e2730; --line-2:#2d3945;
+    --fg:#e6edf4; --fg-2:#c2ccd6; --muted:#8e9caa; --dim:#7d8a99;
+    --good:#45e0a0; --warn:#f5b254; --bad:#ff6b88;
+    --grid:#161d26;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+    --shadow-up:0 2px 6px rgba(0,0,0,.5), 0 22px 48px -18px rgba(0,0,0,.85);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --accent:var(--a-d);
+  --bg:#080a0e; --panel:#10151c; --panel-2:#161d26; --raise:#141b24;
+  --line:#1e2730; --line-2:#2d3945;
+  --fg:#e6edf4; --fg-2:#c2ccd6; --muted:#8e9caa; --dim:#7d8a99;
+  --good:#45e0a0; --warn:#f5b254; --bad:#ff6b88;
+  --grid:#161d26;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  --shadow-up:0 2px 6px rgba(0,0,0,.5), 0 22px 48px -18px rgba(0,0,0,.85);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:var(--body);font-size:17px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+.wrap{
+  max-width:1220px;margin:0 auto;
+  padding-left:max(20px,env(safe-area-inset-left,0px));
+  padding-right:max(20px,env(safe-area-inset-right,0px));
+}
+
+/* ---------------- header ---------------- */
+header{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:30;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.hrow{display:flex;align-items:center;gap:18px;padding-block:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brand .glyph{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  background:var(--accent-soft);border:1px solid var(--accent-line);
+  transition:transform .4s var(--ease);
+}
+.brand:hover .glyph{transform:rotate(-8deg) scale(1.06)}
+.brand h1{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:.12em;margin:0;line-height:1.1}
+.brand .tagline{display:block;font-size:12.5px;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.spacer{flex:1 1 auto}
+
+nav{display:flex;gap:4px;flex-wrap:wrap}
+.tab{
+  position:relative;font:inherit;font-size:15px;font-weight:500;cursor:pointer;min-height:44px;
+  background:none;border:0;color:var(--muted);padding:10px 15px;border-radius:999px;
+  transition:color .2s var(--ease), background .2s var(--ease);
+}
+.tab:hover{color:var(--fg);background:var(--panel-2)}
+.tab[aria-selected="true"]{color:var(--fg);background:var(--accent-soft)}
+.tab[aria-selected="true"]::after{
+  content:"";position:absolute;left:15px;right:15px;bottom:3px;height:2px;
+  background:var(--accent);border-radius:2px;animation:slideIn .35s var(--ease);
+}
+@keyframes slideIn{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.swatches{display:flex;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:var(--shadow)}
+.sw{
+  width:20px;height:20px;border-radius:50%;border:0;cursor:pointer;padding:0;position:relative;
+  transition:transform .22s var(--ease);
+}
+/* The dot stays 20px because a row of big circles looks silly, but the thing
+   you actually hit is 46px, which is what a thumb needs. */
+.sw::before{content:"";position:absolute;inset:-13px;border-radius:50%}
+.sw::after{
+  content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;
+  transition:border-color .2s var(--ease);
+}
+.sw:hover{transform:scale(1.22)}
+.sw[aria-pressed="true"]::after{border-color:var(--fg)}
+.sw:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.btn{
+  font:inherit;font-size:14px;font-weight:500;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);color:var(--fg-2);
+  padding:11px 18px;border-radius:999px;box-shadow:var(--shadow);min-height:44px;
+  transition:transform .2s var(--ease), box-shadow .2s var(--ease), color .2s, border-color .2s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-up);color:var(--fg);border-color:var(--line-2)}
+.btn:active{transform:translateY(0)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------------- views ---------------- */
+.view{padding-block:52px 72px;animation:viewIn .45s var(--ease)}
+.view[hidden]{display:none}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;
+}
+.kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.72)}}
+
+h2.big{
+  font-family:var(--display);font-weight:700;letter-spacing:-.02em;
+  font-size:clamp(30px,4.6vw,50px);line-height:1.12;margin:0 0 20px;max-width:17em;text-wrap:balance;
+}
+h2.big b{color:var(--accent);font-weight:700}
+.lede{font-size:clamp(17px,2vw,20px);line-height:1.6;color:var(--fg-2);max-width:32em;margin:0 0 10px}
+.sub{font-size:16px;color:var(--muted);max-width:36em;margin:0}
+
+h3.sec{font-family:var(--display);font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.015em;margin:0 0 10px}
+.sechead{margin-bottom:26px}
+
+/* cards */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);overflow:hidden;
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.card.hoverable:hover{transform:translateY(-3px);box-shadow:var(--shadow-up);border-color:var(--line-2)}
+.cardhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 22px;border-bottom:1px solid var(--line)}
+.cardhead h4{font-family:var(--display);font-size:17px;font-weight:600;margin:0}
+.cardhead .note{font-size:14px;color:var(--muted)}
+.pill{
+  font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--line-2);color:var(--muted);white-space:nowrap;
+  transition:border-color .2s,color .2s;
+}
+.pill:hover{border-color:var(--accent-line);color:var(--fg-2)}
+.pill.accent{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+
+/* stat grid */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:40px}
+.stat{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;cursor:default;
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.stat::before{
+  content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent);
+  transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease);
+}
+.stat:hover{transform:translateY(-4px);box-shadow:var(--shadow-up);border-color:var(--line-2)}
+.stat:hover::before{transform:scaleX(1)}
+.stat .k{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-bottom:10px}
+.stat .v{display:block;font-family:var(--display);font-size:clamp(34px,4.4vw,46px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat .n{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+.stat.hero .v{color:var(--accent)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:46px}
+.step{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;
+  box-shadow:var(--shadow);position:relative;
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.step:hover{transform:translateY(-4px);box-shadow:var(--shadow-up);border-color:var(--accent-line)}
+.step .num{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin-bottom:16px;
+  font-family:var(--display);font-weight:700;font-size:15px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);
+  transition:transform .3s var(--ease);
+}
+.step:hover .num{transform:scale(1.12) rotate(-6deg)}
+.step h4{font-family:var(--display);font-size:19px;margin:0 0 8px;font-weight:600}
+.step p{margin:0;font-size:16px;color:var(--muted);line-height:1.6}
+
+/* canvas panels */
+canvas{display:block;width:100%;max-width:100%}
+.readout{display:flex;gap:34px;flex-wrap:wrap;padding:20px 22px;border-top:1px solid var(--line);align-items:flex-end}
+.readout .k{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.readout .v{font-family:var(--mono);font-size:19px;font-variant-numeric:tabular-nums}
+.verdict{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:.02em;transition:color .25s}
+.verdict.allow{color:var(--good)} .verdict.block{color:var(--bad)}
+.onlynarrow{display:none;margin:0;padding:14px 22px 0;font-size:14.5px;color:var(--muted);line-height:1.5}
+.proofbar{padding:16px 22px;border-top:1px solid var(--line);font-size:15px;color:var(--muted);background:var(--panel-2)}
+.proofbar b{color:var(--good);font-weight:600}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px}
+
+/* feed */
+.feed{max-height:420px;overflow:hidden}
+.frow{
+  display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);
+  font-size:15px;animation:drop .45s var(--ease);transition:background .2s;
+}
+.frow:hover{background:var(--panel-2)}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.frow .verb{font-weight:600;min-width:62px}
+.frow .verb.y{color:var(--good)} .frow .verb.n{color:var(--bad)}
+.frow .addr{font-family:var(--mono);font-size:13.5px;color:var(--muted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.frow .res{font-size:13.5px;color:var(--dim)}
+.frow .res.bad{color:var(--warn);font-weight:500}
+
+/* table */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--muted);padding:16px 20px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:16px 20px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:var(--panel-2)}
+tbody tr:last-child td{border-bottom:none}
+tr[data-live="1"]{background:var(--accent-soft)}
+td.num{font-family:var(--mono)}
+td.why{white-space:normal;color:var(--muted);font-size:14.5px;min-width:200px}
+
+/* rules */
+.rulegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.rulecard{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px;
+  box-shadow:var(--shadow);transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.rulecard:hover{transform:translateY(-4px);box-shadow:var(--shadow-up);border-color:var(--accent-line)}
+.rulecard .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.badge{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;letter-spacing:.02em}
+.badge.block{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.badge.allow{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.rulecard .plain{font-size:16.5px;line-height:1.55;margin:0 0 14px;color:var(--fg)}
+.rulecard code{font-family:var(--mono);font-size:13.5px;color:var(--muted);display:block;padding:12px 14px;background:var(--panel-2);border-radius:var(--r-sm);line-height:1.6;word-break:break-word}
+.rulecard .meta{display:flex;gap:18px;margin-top:14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.rulecard .meta b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* diff */
+.diff{display:grid;grid-template-columns:1fr 1fr}
+.diff>div{padding:20px 22px;min-width:0;overflow-x:auto}
+.diff>div::-webkit-scrollbar{height:8px}
+.diff>div+div{border-left:1px solid var(--line)}
+/* Pinned, because it lives inside the scrolling box: without this the
+   heading slides out of view and reads as "neration 3". */
+.diff .lbl{position:sticky;left:0;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:14px}
+.diff pre{margin:0;font-family:var(--mono);font-size:13.5px;line-height:2;white-space:pre}
+.ln{display:block;padding:1px 8px;border-radius:5px;transition:background .2s}
+.ln.add{background:color-mix(in srgb,var(--good) 15%,transparent)}
+.ln.del{background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.ln.ctx{color:var(--muted)}
+.ln:hover{background:var(--panel-2)}
+
+/* caveats */
+.caveats{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin-top:26px}
+.caveat{
+  background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);
+  border-radius:var(--r);padding:22px 24px;box-shadow:var(--shadow);
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease);
+}
+.caveat:hover{transform:translateY(-3px);box-shadow:var(--shadow-up)}
+.caveat h4{font-family:var(--display);font-size:17.5px;margin:0 0 8px;font-weight:600}
+.caveat p{margin:0;font-size:15.5px;color:var(--muted);line-height:1.6}
+
+footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--muted);font-size:14.5px;display:flex;gap:28px;flex-wrap:wrap}
+
+/* the dial */
+.dial{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:38px}
+.dialpanel{padding:28px 26px}
+.slider{width:100%;margin:22px 0 10px;accent-color:var(--accent);height:44px;cursor:grab;touch-action:none}
+.slider:active{cursor:grabbing}
+.scale{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted)}
+.kval{font-family:var(--display);font-size:clamp(30px,4vw,42px);font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.kval b{color:var(--accent)}
+.explain{font-size:16px;color:var(--fg-2);margin:14px 0 0;line-height:1.6;min-height:3.2em}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.rcell{background:var(--panel);padding:18px 16px}
+.rcell .k{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.rcell .v{display:block;font-family:var(--display);font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.bar{height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;border-radius:3px;transition:width .3s var(--ease)}
+.working{font-size:14.5px;color:var(--muted);margin-top:12px;min-height:1.4em}
+.yourrules{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.yr{font-size:15px;color:var(--fg-2);padding:12px 14px;background:var(--panel-2);border-radius:var(--r-sm);line-height:1.5}
+.yr .b{font-weight:600;color:var(--bad)} .yr .a{font-weight:600;color:var(--good)}
+
+/* chain strip in the header */
+.chainchip{
+  display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);
+  padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+  font-variant-numeric:tabular-nums;transition:border-color .2s,color .2s;
+}
+.chainchip:hover{border-color:var(--accent-line);color:var(--fg-2)}
+.chainchip .live{width:7px;height:7px;border-radius:50%;background:var(--good);animation:breathe 2.4s ease-in-out infinite}
+.namechip{text-decoration:none;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.namechip:hover{color:var(--accent)}
+
+.reveal{opacity:0;transform:translateY(22px)}
+.reveal.on{opacity:1;transform:none;transition:opacity .7s var(--ease), transform .7s var(--ease)}
+
+/* ---------- menu: a row on desktop, a panel on phones ---------- */
+.menu{display:flex;align-items:center;gap:18px;flex:1 1 auto;justify-content:flex-end}
+.burger{
+  display:none;width:46px;height:46px;border-radius:12px;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);padding:0;
+  flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  transition:border-color .2s,background .2s;
+}
+.burger:hover{border-color:var(--line-2)}
+.burger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.burger span{display:block;width:19px;height:2px;background:var(--fg);border-radius:2px;transition:transform .3s var(--ease),opacity .2s}
+.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+@media (max-width:1040px){
+  .cols{grid-template-columns:1fr}
+  .dial{grid-template-columns:1fr}
+}
+
+@media (max-width:860px){
+  .burger{display:flex}
+  /* A 139px header on a phone is a wall. One row, 64px. */
+  .hrow{flex-wrap:nowrap;gap:12px;padding-block:9px}
+  .brand{min-width:0;flex:0 1 auto}
+  .brand h1{font-size:17px}
+  .hdr-block{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .menu{
+    position:fixed;left:0;right:0;top:var(--hdr,70px);
+    display:flex;flex-direction:column;align-items:stretch;gap:0;
+    background:var(--panel);border-bottom:1px solid var(--line);
+    box-shadow:var(--shadow-up);
+    padding:10px max(16px,env(safe-area-inset-left,0px)) 18px;
+    max-height:calc(100vh - var(--hdr,70px));overflow-y:auto;
+    opacity:0;visibility:hidden;transform:translateY(-10px);
+    transition:opacity .25s var(--ease),transform .25s var(--ease),visibility .25s;
+    z-index:29;
+  }
+  .menu.open{opacity:1;visibility:visible;transform:none}
+  .menu nav{flex-direction:column;gap:2px;width:100%}
+  .menu .tab{
+    width:100%;text-align:left;border-radius:10px;padding:15px 16px;font-size:17px;min-height:52px;
+  }
+  .menu .tab[aria-selected="true"]::after{display:none}
+  .menu .tab[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .tools{width:100%;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+  .tools .namechip{order:3;width:100%;max-width:none;justify-content:center;min-height:44px;align-items:center}
+  .swatches{flex:1 1 auto;justify-content:space-between;padding:10px 14px;min-height:46px}
+  .btn{min-height:46px}
+
+  /* two columns suits a tablet; phones drop to one at 640 below */
+  .stats,.steps,.caveats,.rulegrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .result{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+  .onlynarrow{display:block}
+  /* the readout stops being a row and becomes a small record */
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;align-items:start}
+  .readout .spacer{display:none}
+  .readout>div:last-child{grid-column:1 / -1;text-align:left}
+  .view{padding-block:32px 48px}
+  h2.big{font-size:clamp(27px,7.4vw,34px);max-width:none}
+  .lede{font-size:17px;max-width:none}
+  .sub{max-width:none}
+  .hero-sub{font-size:16px}
+  .stat{padding:22px 20px}
+  .stat .v{font-size:clamp(30px,8.6vw,38px)}
+  .cardhead{padding:16px 18px}
+  .readout{gap:18px 26px;padding:18px}
+  .verdict{font-size:26px}
+
+}
+
+@media (max-width:640px){
+  /* one column, and tables become stacked records: an 8-column grid has no
+     business on a phone, and a horizontal scrollbar is not a layout. */
+  .stats,.steps,.caveats,.rulegrid,.diff,.result{grid-template-columns:1fr}
+  .diff>div+div{border-left:none;border-top:1px solid var(--line)}
+  /* A sideways scroll is not a way to read code on a phone. Wrap it, and
+     indent the continuation so a wrapped line still reads as one step. */
+  .diff pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.85}
+  .diff .ln{padding-left:1.6em;text-indent:-1.6em}
+  .diff>div{overflow-x:visible;padding:16px 18px}
+  table,thead,tbody,tr,th,td{display:block}
+  thead{display:none}
+  tbody tr{border-bottom:1px solid var(--line);padding:14px 18px}
+  tbody tr:last-child{border-bottom:none}
+  td{
+    display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+    border:0;padding:7px 0;white-space:normal;
+  }
+  td::before{
+    content:attr(data-label);color:var(--muted);font-size:14px;font-weight:500;
+    flex:0 0 auto;
+  }
+  td.why{text-align:right}
+}
+
+@media (max-width:560px){
+  .brand .tagline{display:none}
+  .brand .glyph{width:34px;height:34px;border-radius:10px}
+}
+@media (max-width:420px){
+  .hdr-block{font-size:12px;padding:6px 9px}
+  .result{grid-template-columns:1fr}
+  .readout{gap:16px 22px}
+  h2.big{font-size:clamp(25px,7.6vw,30px)}
+}
+
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} .reveal{opacity:1;transform:none} }
+</style>
+
+<header>
+  <div class="wrap hrow">
+    <a class="brand" href="#overview">
+      <span class="glyph">
+        <svg width="20" height="20" viewBox="0 0 26 26" aria-hidden="true">
+          <rect x="4.5" y="4.5" width="17" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)"/>
+          <rect x="9.5" y="9.5" width="7" height="7" rx="1" fill="currentColor" style="color:var(--accent)"/>
+        </svg>
+      </span>
+      <span class="brandtext"><h1>ANNEAL</h1><span class="tagline">Policy you can read</span></span>
+    </a>
+    <span class="chainchip hdr-block" id="chain" title="X Layer block height, read live"><span class="live"></span><span id="blockNo">connecting</span></span>
+    <div class="spacer"></div>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="menu" id="menu">
+      <nav id="nav" role="tablist" aria-label="Sections"></nav>
+      <div class="tools">
+        <a class="chainchip namechip" id="tapeName" href="https://tapekit.org/" target="_blank" rel="noopener" title="Open this page through the TapeKit gateway">not yet on chain</a>
+        <div class="swatches" id="sw" role="group" aria-label="Accent colour"></div>
+        <button class="btn" id="theme">Theme</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ OVERVIEW ============ -->
+<section class="view" data-view="overview" role="tabpanel">
+  <span class="kicker"><span class="dot"></span>Live on X Layer</span>
+  <h2 class="big">An agent whose rulebook is <b>public hardware</b>, and which rewrites it when the evidence says it is wrong.</h2>
+  <p class="lede">Most software decides things behind a closed door. This one publishes its rulebook to the blockchain as a circuit, so anyone can read it, run it for free, and check it was followed.</p>
+  <p class="sub">Every figure on this page came from <b id="txCount">0</b> real transactions on X Layer. The outcome is taken straight from the chain: the transaction either worked, or it failed and burned its gas. The agent started with no rulebook at all.</p>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h4>It watches</h4><p>Every transaction, and whether it succeeded. No human labels anything, and nothing is guessed.</p></div>
+    <div class="step"><div class="num">2</div><h4>It finds its mistakes</h4><p>When a pattern keeps costing people money, it works out the rule behind it instead of memorising individual cases.</p></div>
+    <div class="step"><div class="num">3</div><h4>It proves, then publishes</h4><p>The new rule is checked against all 4,096 possible inputs, then written to the chain as a circuit. That costs 0.0013 OKB.</p></div>
+  </div>
+
+  <div class="sechead" style="margin-top:78px">
+    <h3 class="sec">Set it yourself</h3>
+    <p class="sub">Everything above used one judgement of mine: that stopping a good transaction is five times worse than letting a failing one through. That is your call, not mine. Move the dial and the agent designs a different rulebook, here, in front of you.</p>
+  </div>
+  <div class="dial">
+    <div class="card dialpanel">
+      <p class="kval">Stopping a good one is <b id="kShow">5&times;</b> worse</p>
+      <input class="slider" id="k" type="range" min="1" max="12" step="1" value="5" aria-label="How much worse it is to stop a good transaction">
+      <div class="scale"><span>1&times; &middot; catch everything</span><span>12&times; &middot; never interfere</span></div>
+      <p class="explain" id="kExplain"></p>
+      <div class="bar"><i id="prog"></i></div>
+      <p class="working" id="working">Ready.</p>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="cardhead"><h4>The rulebook it writes for you</h4><div class="spacer"></div><span class="pill" id="yourBadge">yours</span></div>
+      <div class="result" id="yourResult"></div>
+      <div style="padding:20px 22px;flex:1 1 auto">
+        <div class="yourrules" id="yourRules"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sechead" style="margin-top:78px">
+    <h3 class="sec">What is wrong with this</h3>
+    <p class="sub">These matter more than the headline figures, so they are on the front page rather than buried.</p>
+  </div>
+  <div class="caveats">
+    <div class="caveat"><h4>This window is not typical</h4><p>An earlier sample showed a 1.07% failure rate. This window shows 5.26%, five times higher. Something specific was happening here.</p></div>
+    <div class="caveat"><h4>The traffic is mostly bots</h4><p>36,320 transactions from only 678 senders. The agent does well partly because the same few actors keep repeating the same mistakes. Treat 86.8% as a ceiling.</p></div>
+    <div class="caveat"><h4>The money saved is small</h4><p>0.0118 OKB of wasted gas prevented, against 0.0078 OKB of good traffic stopped. Gas on X Layer is cheap. The catch rate is the story here, not the savings.</p></div>
+    <div class="caveat"><h4>Some rules say very little</h4><p>Alongside the genuinely useful ones, it produces broad rules that mostly undo its own over-blocking rather than expressing anything real.</p></div>
+  </div>
+</section>
+
+<!-- ============ LIVE POLICY ============ -->
+<section class="view" data-view="policy" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>Generation <span id="kGen">3</span></span>
+  <h2 class="big">The rulebook, running.</h2>
+  <p class="lede">This is the real circuit, read back from the blockchain and run here in your browser. Real transactions flow through it from left to right, and the verdict on the right is what it decided.</p>
+
+  <div class="cols reveal" style="margin-top:38px">
+    <div class="card hoverable">
+      <div class="cardhead">
+        <h4>Generation <span id="dGen">3</span></h4>
+        <span class="pill accent">Live</span>
+        <div class="spacer"></div>
+        <span class="pill" id="dShape">14 gates</span>
+        <span class="pill" id="dCost">cost 1,750</span>
+      </div>
+      <canvas id="die" height="470" aria-label="The live circuit with signals moving through its gates"></canvas>
+      <div class="readout">
+        <div><span class="k">Signals in</span><span class="v" id="dIn">000000000000</span></div>
+        <div><span class="k">Sent to</span><span class="v" id="dTo">0x000000</span></div>
+        <div class="spacer"></div>
+        <div style="text-align:right"><span class="k">Decision</span><span class="verdict allow" id="dOut">ALLOW</span></div>
+      </div>
+      <p class="onlynarrow">Twelve signals come in on the left, one decision comes out on the right. Their names appear on a wider screen.</p>
+      <div class="proofbar" id="selfcheck">checking this page against the reference...</div>
+    </div>
+
+    <div class="card hoverable">
+      <div class="cardhead"><h4>What it is deciding</h4><div class="spacer"></div><span class="pill">live replay</span></div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SEARCH ============ -->
+<section class="view" data-view="search" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>40 candidates</span>
+  <h2 class="big">How it found this circuit.</h2>
+  <p class="lede">The same rule can be built many ways, and most of them are expensive. Running a circuit costs its size multiplied by its depth <b>cubed</b>, so a short wide circuit beats a tall narrow one by a wide margin. This is the real search that produced the live rulebook.</p>
+
+  <div class="card hoverable reveal" style="margin-top:38px">
+    <div class="cardhead"><h4>Candidates, as they were tried</h4><div class="spacer"></div><span class="pill">cheaper is left and down</span></div>
+    <canvas id="anneal" height="360" aria-label="Candidate circuits plotted by size and depth as the search runs"></canvas>
+    <div class="readout">
+      <div><span class="k">Step</span><span class="v" id="aStep">1</span></div>
+      <div><span class="k">Method</span><span class="v" id="aStrat">sop</span></div>
+      <div><span class="k">This candidate</span><span class="v" id="aCost">0</span></div>
+      <div><span class="k">Best so far</span><span class="v" id="aBest" style="color:var(--accent)">0</span></div>
+      <div class="spacer"></div>
+      <div style="text-align:right"><span class="k">Checked</span><span class="v" style="color:var(--good)">4,096 of 4,096</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section class="view" data-view="history" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>Three generations</span>
+  <h2 class="big">Every version it ever published.</h2>
+  <p class="lede">Generation 3 is the interesting one. It was no better at deciding, so there was no accuracy case for it at all. The agent published it because the same decisions ran on a circuit 42% cheaper.</p>
+
+  <div class="card hoverable reveal" style="margin-top:38px">
+    <div class="cardhead"><h4>How well it was doing, batch by batch</h4><div class="spacer"></div><span class="pill">scored before it learned from each batch</span></div>
+    <canvas id="curve" height="300" aria-label="Value delivered per thousand transactions across 25 batches"></canvas>
+  </div>
+
+  <div class="card reveal tablewrap" style="margin-top:22px">
+    <table>
+      <thead><tr><th>Version</th><th>Gates</th><th>Depth</th><th>Cost to run</th><th>Size on chain</th><th>Value per 1,000</th><th>Paid</th><th>Why it shipped</th></tr></thead>
+      <tbody id="lin"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ RULES ============ -->
+<section class="view" data-view="rules" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>Learned, not written</span>
+  <h2 class="big">What it worked out on its own.</h2>
+  <p class="lede">Nobody wrote these. The agent found them in scattered outcomes, then proved each one against all 4,096 possible inputs before spending anything to publish it.</p>
+  <div class="rulegrid reveal" id="rules" style="margin-top:38px"></div>
+
+  <div class="sechead" style="margin-top:72px"><h3 class="sec">Generation 2 against generation 3</h3>
+    <p class="sub">The actual gates, decoded from the bytes each version stores on the blockchain. Red was removed, green was added.</p></div>
+  <div class="card reveal">
+    <div class="cardhead"><h4>Gate by gate</h4><div class="spacer"></div><span class="pill" id="diffStat">cost</span></div>
+    <div class="diff"><div><div class="lbl">Generation 2</div><pre id="d2"></pre></div><div><div class="lbl">Generation 3, live now</div><pre id="d3"></pre></div></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <span>Running a rule is free. Anyone can repeat any decision on this page.</span>
+  <span>Publishing a new version costs 0.0013 OKB.</span>
+  <span id="gen"></span>
+</footer>
+
+<script id="anneal-engine">__ENGINE__</script>
+<script id="anneal-data" type="application/json">__DATA__</script>
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById("anneal-data").textContent);
+var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+var ready = false;
+var fmt = function(n){ return n.toLocaleString("en-US"); };
+var $ = function(id){ return document.getElementById(id); };
+
+/* ===== circuits =====
+   The page used to carry its own small decoder and evaluator. It no longer
+   does: the real engine is bundled into this file, so decoding, evaluation,
+   depth, cost, induction and synthesis here are the same code the test suite
+   runs. A second implementation would only be a second thing to be wrong. */
+var E = window.ENGINE;
+function decodeHex(hex, nIn, nOut){
+  var b=new Uint8Array(hex.length/2);
+  for(var i=0;i<b.length;i++) b[i]=parseInt(hex.substr(i*2,2),16);
+  return E.decodeBody(b, nIn, nOut);
+}
+function run(c, input){
+  var r=E.simulate(c, new Array(c.nState).fill(0), E.bitsOf(input, c.nIn));
+  return { signals:r.signals, out:r.outputs[0] };
+}
+
+var GEN=D.generations.map(function(g){ return {meta:g, circuit:decodeHex(g.netlist,g.nIn,g.nOut)}; });
+var live=GEN[GEN.length-1];
+
+/* the page proves it is reading the real circuit, rather than asking to be believed */
+(function(){
+  var h=0x811c9dc5>>>0, N=1<<live.circuit.nIn;
+  for(var m=0;m<N;m++){ h^=run(live.circuit,m).out; h=Math.imul(h,0x01000193)>>>0; }
+  var ok=h===live.meta.digest, el=$("selfcheck");
+  el.innerHTML = ok
+    ? 'This page ran the circuit on all <b>'+fmt(N)+'</b> possible inputs and matched the reference exactly. You are looking at the real thing, not a picture of it.'
+    : 'Mismatch against the reference. Do not trust this view.';
+  if(!ok) el.style.color="var(--bad)";
+})();
+
+/* ===== plain English ===== */
+var PHRASE={
+  "to-contract":["the destination is a contract","the destination is a wallet"],
+  "value-zero":["no value is attached","value is attached"],
+  "calldata-empty":["there is no call data","there is call data"],
+  "calldata-big":["the payload is large","the payload is small"],
+  "gas-high":["the gas limit is high","the gas limit is not high"],
+  "gas-low":["the gas limit is low","the gas limit is not low"],
+  "sender-new":["the sender is brand new","the sender is established"],
+  "target-unseen":["the destination is new to us","the destination is familiar"],
+  "target-failed":["the destination has failed before","the destination has never failed"],
+  "target-flaky":["the destination fails often","the destination rarely fails"],
+  "sender-failed":["the sender has failed before","the sender has never failed"],
+  "selector-flaky":["this function fails often","this function rarely fails"]
+};
+function plain(text){
+  var parts=text.split(" -> "), terms=parts[0].split(" & ");
+  var said=terms.map(function(t){
+    var neg=t.charAt(0)==="!", name=neg?t.slice(1):t;
+    var pair=PHRASE[name];
+    return pair ? pair[neg?1:0] : (neg?"not ":"")+name;
+  });
+  var tail=parts[1]==="allow" ? "let it through." : "stop it.";
+  return "When "+said.join(" and ")+", "+tail;
+}
+
+/* ===== theme and accent ===== */
+var ACCENTS=[["tapeout","#4ade9b"],["photoresist","#f2a73b"],["plasma","#3ad6e8"],["dopant","#9b82ff"],["phosphor","#3ad996"],["quench","#ff5d7d"],["sapphire","#5fa2ff"]];
+var store={get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+           set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+var swRoot=$("sw");
+ACCENTS.forEach(function(a){
+  var b=document.createElement("button");
+  b.className="sw"; b.style.background=a[1]; b.title=a[0];
+  b.setAttribute("aria-label",a[0]); b.setAttribute("aria-pressed","false");
+  b.addEventListener("click",function(){ setAccent(a[0]); });
+  swRoot.appendChild(b);
+});
+function setAccent(name){
+  document.documentElement.setAttribute("data-accent",name);
+  store.set("anneal.accent",name);
+  Array.prototype.forEach.call(swRoot.children,function(c,i){ c.setAttribute("aria-pressed",String(ACCENTS[i][0]===name)); });
+  draw();
+}
+function setTheme(t){
+  if(t) document.documentElement.setAttribute("data-theme",t);
+  else document.documentElement.removeAttribute("data-theme");
+  store.set("anneal.theme", t||"");
+  var cur=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  $("theme").textContent = cur==="dark" ? "Light mode" : "Dark mode";
+  draw();
+}
+$("theme").addEventListener("click",function(){
+  var cur=document.documentElement.getAttribute("data-theme");
+  if(!cur) cur=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  setTheme(cur==="dark"?"light":"dark");
+});
+setAccent(store.get("anneal.accent")||"photoresist");
+setTheme(store.get("anneal.theme")||null);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){
+  if(!document.documentElement.getAttribute("data-theme")) setTheme(null);
+});
+var css=function(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
+
+/* ===== views ===== */
+var VIEWS=[["overview","Overview"],["policy","Live policy"],["search","How it searches"],["history","History"],["rules","What it learned"]];
+var nav=$("nav");
+VIEWS.forEach(function(v,i){
+  var b=document.createElement("button");
+  b.className="tab"; b.textContent=v[1]; b.setAttribute("role","tab");
+  b.setAttribute("aria-selected", String(i===0));
+  b.addEventListener("click",function(){ show(v[0]); });
+  nav.appendChild(b);
+});
+/* ---- the menu ----
+   One nav in the DOM: a row in the header on wide screens, a panel on phones.
+   Opening it is not just a class: the button reports its state, Escape and a
+   tap outside close it, and it closes itself when the viewport grows so you
+   never return from a rotation to a panel stuck open. */
+var burger=$("burger"), menu=$("menu");
+var MOBILE=function(){ return matchMedia("(max-width:860px)").matches; };
+function setMenu(open){
+  if(!burger||!menu) return;
+  menu.classList.toggle("open", open);
+  burger.setAttribute("aria-expanded", String(open));
+  burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+function syncHeaderHeight(){
+  var h=document.querySelector("header");
+  if(h) document.documentElement.style.setProperty("--hdr", Math.round(h.getBoundingClientRect().height)+"px");
+}
+if(burger){
+  burger.addEventListener("click",function(e){
+    e.stopPropagation();
+    syncHeaderHeight();
+    setMenu(burger.getAttribute("aria-expanded")!=="true");
+  });
+  document.addEventListener("click",function(e){
+    if(!MOBILE()) return;
+    if(menu.contains(e.target)||burger.contains(e.target)) return;
+    setMenu(false);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && burger.getAttribute("aria-expanded")==="true"){ setMenu(false); burger.focus(); }
+  });
+  addEventListener("resize",function(){ syncHeaderHeight(); if(!MOBILE()) setMenu(false); });
+  syncHeaderHeight();
+}
+
+function show(name){
+  VIEWS.forEach(function(v,i){
+    var sec=document.querySelector('[data-view="'+v[0]+'"]');
+    var on=v[0]===name;
+    sec.hidden=!on;
+    nav.children[i].setAttribute("aria-selected",String(on));
+  });
+  setMenu(false);           // a phone menu that stays open after a choice is a bug
+  if(location.hash.slice(1)!==name) history.replaceState(null,"","#"+name);
+  window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+  requestAnimationFrame(function(){ sizeAll(); revealIn(); });
+}
+addEventListener("hashchange",function(){
+  var h=location.hash.slice(1);
+  if(VIEWS.some(function(v){return v[0]===h;})) show(h);
+});
+
+/* ===== headline ===== */
+$("txCount").textContent=fmt(D.dataset.transactions);
+$("gen").textContent="Data exported "+D.generatedAt.slice(0,10)+".";
+var STATS=[
+  {k:"Failed transactions it would have stopped",v:D.final.catchRate,dec:1,suffix:"%",n:fmt(D.final.caught)+" of "+fmt(D.final.reverts),hero:true},
+  {k:"Good transactions it got in the way of",v:D.final.falseBlockRate,dec:2,suffix:"%",n:fmt(D.final.fblock)+" of them"},
+  {k:"Real transactions examined",v:D.dataset.transactions,dec:0,suffix:"",n:D.dataset.revertRate+"% of them failed"},
+  {k:"Total it spent on itself",v:D.final.spentOKB,dec:4,suffix:" OKB",n:(D.generations.length-1)+" versions published"}
+];
+function group(n,dec){
+  var p=n.toFixed(dec).split(".");
+  p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return p.join(".");
+}
+$("stats").innerHTML=STATS.map(function(s){
+  return '<div class="stat'+(s.hero?" hero":"")+'"><span class="k">'+s.k+'</span><span class="v">0</span><span class="n">'+s.n+'</span></div>';
+}).join("");
+var statEls=[].slice.call(document.querySelectorAll(".stat .v"));
+var counted=false;
+function countUp(){
+  if(counted) return; counted=true;
+  statEls.forEach(function(el,i){
+    var spec=STATS[i], t0=performance.now();
+    if(reduce){ el.textContent=group(spec.v,spec.dec)+spec.suffix; return; }
+    (function step(t){
+      var k=Math.min(1,(t-t0)/1000), e=1-Math.pow(1-k,3);
+      el.textContent=group(spec.v*e,spec.dec)+spec.suffix;
+      if(k<1) requestAnimationFrame(step);
+    })(t0);
+  });
+}
+
+/* ===== history table ===== */
+$("lin").innerHTML=D.generations.map(function(g,i){
+  var liveRow=i===D.generations.length-1;
+  var td=function(label,val,cls){ return '<td data-label="'+label+'"'+(cls?' class="'+cls+'"':'')+'>'+val+'</td>'; };
+  return '<tr'+(liveRow?' data-live="1"':'')+'>'+
+   td("Version","<b>"+g.index+"</b>"+(liveRow?' <span class="pill accent" style="font-size:12px;padding:3px 9px">live</span>':''))+
+   td("Gates",g.nand,"num")+ td("Depth",g.depth,"num")+ td("Cost to run",fmt(g.cost),"num")+
+   td("Size on chain",g.bytes+" bytes","num")+ td("Value per 1,000",(g.utility===null?"n/a":g.utility.toFixed(2)),"num")+
+   td("Paid",(g.spentOKB?g.spentOKB.toFixed(4):"free"),"num")+ td("Why it shipped",g.reason,"why")+'</tr>';
+}).join("");
+
+/* ===== rules ===== */
+var best={};
+D.log.forEach(function(l){ (l.rules||[]).forEach(function(r){
+  if(!best[r.text] || best[r.text].corrects<r.corrects) best[r.text]=r;
+}); });
+var rules=Object.keys(best).map(function(k){ return best[k]; })
+  .sort(function(a,b){ return b.corrects-a.corrects; }).slice(0,6);
+$("rules").innerHTML=rules.map(function(r){
+  return '<div class="rulecard"><div class="top"><span class="badge '+(r.target?"allow":"block")+'">'+
+    (r.target?"let through":"stop")+'</span></div>'+
+    '<p class="plain">'+plain(r.text)+'</p>'+
+    '<code>'+r.text+'</code>'+
+    '<div class="meta"><span>Right <b>'+r.precision+'%</b> of the time</span><span>Fixed <b>'+fmt(r.corrects)+'</b> mistakes</span></div></div>';
+}).join("");
+
+/* ===== diff ===== */
+(function(){
+  // Rendered by the engine, not here. The page used to build these strings
+  // itself and printed "step NaN" for every operand once it stopped carrying
+  // its own decoder, because it read a field only that decoder had set.
+  var A=E.netlistLines(GEN[1].circuit, D.features);
+  var B=E.netlistLines(GEN[2].circuit, D.features);
+  var inB={}; B.forEach(function(l){ inB[l]=1; });
+  var inA={}; A.forEach(function(l){ inA[l]=1; });
+  $("d2").innerHTML=A.map(function(l){ return '<span class="ln '+(inB[l]?"ctx":"del")+'">'+(inB[l]?"  ":"- ")+l+'</span>'; }).join("");
+  $("d3").innerHTML=B.map(function(l){ return '<span class="ln '+(inA[l]?"ctx":"add")+'">'+(inA[l]?"  ":"+ ")+l+'</span>'; }).join("");
+  $("diffStat").textContent="cost "+fmt(D.generations[1].cost)+" down to "+fmt(D.generations[2].cost);
+})();
+
+$("dShape").textContent=live.meta.nand+" gates, depth "+live.meta.depth;
+$("dCost").textContent="cost "+fmt(live.meta.cost);
+$("dGen").textContent=live.meta.index;
+$("kGen").textContent=live.meta.index;
+
+/* ===== the chain, live =====
+   TapeOut's own site shows the block height ticking. For a page whose entire
+   claim is that it reads the chain, showing the chain moving is worth more than
+   any amount of copy. */
+var RPC="https://rpc.xlayer.tech";
+function pollBlock(){
+  fetch(RPC,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_blockNumber",params:[]})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j.result) throw 0;
+      var n=parseInt(j.result,16);
+      $("blockNo").textContent=(innerWidth<=560 ? "" : "X Layer block ")+fmt(n);
+    })
+    .catch(function(){ $("blockNo").textContent="X Layer, not reachable"; });
+}
+pollBlock(); setInterval(pollBlock, 12000);
+addEventListener("resize", function(){ if($("blockNo").textContent!=="connecting") pollBlock(); });
+
+/* The on-chain address of this page, once it is published to DeWEB. Until the
+   circuit exists there is nothing honest to show, so it says so. */
+(function(){
+  var el=$("tapeName");
+  var name=D.deweb && D.deweb.name;
+  if(name){ el.textContent=name; el.href="https://tapekit.org/#"+name; }
+  else { el.textContent="not yet on chain"; el.href="https://tapekit.org/"; }
+})();
+
+/* ===== canvases ===== */
+var die=$("die"), dctx=die.getContext("2d");
+var ann=$("anneal"), actx=ann.getContext("2d");
+var cur=$("curve"), cctx=cur.getContext("2d");
+
+var dep=E.depths(live.circuit), maxD=0;
+for(var q=0;q<dep.length;q++) if(dep[q]>maxD) maxD=dep[q];
+var layers=[]; for(var l=0;l<=maxD;l++) layers.push([]);
+for(var s2=0;s2<live.circuit.nSignals;s2++) layers[dep[s2]].push(s2);
+layers[0]=layers[0].filter(function(x){ return x>=2; });
+
+var pos={}, showLabels=true;
+function layout(w,h){
+  showLabels = w>520;
+  var padL = showLabels ? 158 : 30, padR = showLabels ? 96 : 30, padY = 40;
+  layers.forEach(function(sig,li){
+    var x = padL + (w-padL-padR) * (maxD?li/maxD:0);
+    sig.forEach(function(sg,k){
+      var n=sig.length;
+      var y = padY + (h-padY*2) * (n===1?0.5:k/(n-1));
+      pos[sg]=[x,y];
+    });
+  });
+}
+
+var stream=D.stream, si=0, wave=0, state=null, hoverSig=null;
+function nextTx(){
+  var t=stream[si%stream.length]; si++;
+  state={tx:t,res:run(live.circuit,t.i)};
+  wave=0;
+  $("dIn").textContent=t.i.toString(2).padStart(live.circuit.nIn,"0");
+  $("dTo").textContent=t.to;
+}
+nextTx();
+
+die.addEventListener("mousemove",function(e){
+  var r=die.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, found=null, bd=22;
+  for(var k in pos){
+    var p=pos[k], d=Math.hypot(p[0]-mx,p[1]-my);
+    if(d<bd){ bd=d; found=+k; }
+  }
+  if(found!==hoverSig){ hoverSig=found; die.style.cursor=found!==null?"pointer":"default"; drawDie(); }
+});
+die.addEventListener("mouseleave",function(){ hoverSig=null; die.style.cursor="default"; drawDie(); });
+
+function drawDie(){
+  var w=die.clientWidth,h=die.clientHeight; if(!w) return;
+  layout(w,h);
+  dctx.clearRect(0,0,w,h);
+  var accent=css("--accent"), gridC=css("--grid"), lineC=css("--line-2"), dimC=css("--muted"), panel=css("--panel-2");
+  var a=state.res.signals;
+  live.circuit.gates.forEach(function(g){
+    var to=pos[g.firstOut]; if(!to) return;
+    g.w.forEach(function(from){
+      var fr=pos[from]; if(!fr) return;
+      var lit = wave>dep[from]+0.5 && a[from]===1;
+      var hot = hoverSig!==null && (from===hoverSig || g.firstOut===hoverSig);
+      dctx.beginPath();
+      dctx.moveTo(fr[0]+9,fr[1]);
+      dctx.bezierCurveTo((fr[0]+to[0])/2,fr[1],(fr[0]+to[0])/2,to[1],to[0]-9,to[1]);
+      dctx.strokeStyle = hot ? accent : (lit ? accent : gridC);
+      dctx.lineWidth = hot ? 2.6 : (lit ? 1.8 : 1.1);
+      dctx.globalAlpha = hot ? 1 : (lit ? .9 : 1);
+      dctx.stroke(); dctx.globalAlpha=1;
+    });
+  });
+  layers.forEach(function(sig,li){
+    sig.forEach(function(sg){
+      var p=pos[sg]; if(!p) return;
+      var on = wave>li+0.2 && a[sg]===1;
+      var isIn = sg<live.circuit.base, isOut = sg===live.circuit.nSignals-1;
+      var hot = sg===hoverSig;
+      var r = (isIn?6:8) * (hot?1.35:1);
+      dctx.beginPath();
+      if(isIn||isOut) dctx.arc(p[0],p[1],r,0,Math.PI*2);
+      else { var rr=3; dctx.moveTo(p[0]-r+rr,p[1]-r);
+        dctx.arcTo(p[0]+r,p[1]-r,p[0]+r,p[1]+r,rr); dctx.arcTo(p[0]+r,p[1]+r,p[0]-r,p[1]+r,rr);
+        dctx.arcTo(p[0]-r,p[1]+r,p[0]-r,p[1]-r,rr); dctx.arcTo(p[0]-r,p[1]-r,p[0]+r,p[1]-r,rr); dctx.closePath(); }
+      dctx.fillStyle = on ? accent : panel;
+      dctx.strokeStyle = (on||hot) ? accent : lineC;
+      dctx.lineWidth = hot?2.2:1.4;
+      if(on){ dctx.shadowColor=accent; dctx.shadowBlur=14; }
+      dctx.fill(); dctx.shadowBlur=0; dctx.stroke();
+      if(isIn && showLabels){
+        dctx.fillStyle = hot?css("--fg"):dimC;
+        dctx.font=(hot?"600 ":"")+'13px Inter, system-ui, sans-serif';
+        dctx.textAlign="right"; dctx.textBaseline="middle";
+        dctx.fillText(D.features[sg-2], p[0]-16, p[1]);
+      }
+      if(isOut && showLabels){
+        dctx.fillStyle=dimC; dctx.font='13px Inter, system-ui, sans-serif';
+        dctx.textAlign="left"; dctx.textBaseline="middle";
+        dctx.fillText("decision", p[0]+16, p[1]);
+      }
+    });
+  });
+  if(wave>0 && wave<maxD+1 && pos[2]){
+    var x0=pos[2][0], x1=pos[live.circuit.nSignals-1][0];
+    var wx=x0+(x1-x0)*(wave/(maxD||1));
+    var grd=dctx.createLinearGradient(wx-44,0,wx+10,0);
+    grd.addColorStop(0,"transparent"); grd.addColorStop(1,css("--accent-soft"));
+    dctx.fillStyle=grd; dctx.fillRect(wx-44,0,54,h);
+  }
+}
+
+var aStep=0, annealPaused=false;
+
+/* The chart had three faults worth naming.
+   Its axis captions were simply wrong: "bigger circuit" sat at the bottom LEFT
+   while bigger area is to the right, so it told you the opposite of the truth.
+   Every dot's opacity was recomputed from how long ago it was tried, so the
+   whole field shimmered on every frame. And the "best so far" label was drawn
+   at a fixed offset with no clamping, so it escaped the plot and landed on top
+   of the axis caption. */
+function drawAnneal(){
+  var w=ann.clientWidth,h=ann.clientHeight; if(!w) return;
+  var narrow = w<520;
+  var padL = narrow?44:62, padR = narrow?22:34, padT = narrow?30:38, padB = narrow?42:52;
+  actx.clearRect(0,0,w,h);
+  var accent=css("--accent"), gridC=css("--grid"), dimC=css("--muted"), goodC=css("--good"), fgC=css("--fg");
+  var FONT='12.5px Inter, system-ui, sans-serif';
+
+  var as=D.search.map(function(x){return x.a;}), ds=D.search.map(function(x){return x.d;});
+  var aMin=Math.min.apply(null,as), aMax=Math.max.apply(null,as);
+  var dMin=Math.min.apply(null,ds), dMax=Math.max.apply(null,ds);
+  // Inset the scales so the cheapest candidate, which is always at the minimum
+  // of both axes, does not end up drawn half on top of the axis line.
+  var IN=16;
+  var X=function(v){ return padL+IN+(w-padL-padR-IN*2)*((v-aMin)/Math.max(1,aMax-aMin)); };
+  var Y=function(v){ return h-padB-IN-(h-padT-padB-IN*2)*((v-dMin)/Math.max(1,dMax-dMin)); };
+
+  // grid
+  actx.strokeStyle=gridC; actx.lineWidth=1;
+  for(var i=0;i<=3;i++){ var y=padT+(h-padT-padB)*i/3; actx.beginPath(); actx.moveTo(padL,y); actx.lineTo(w-padR,y); actx.stroke(); }
+  actx.beginPath(); actx.moveTo(padL,padT); actx.lineTo(padL,h-padB); actx.stroke();
+
+  // axes, labelled the way round they actually are
+  // Ticks sit outside the plot, so nothing a candidate lands on can collide
+  // with them.
+  actx.font=FONT; actx.fillStyle=dimC;
+  actx.textAlign="right"; actx.textBaseline="middle";
+  actx.fillText(String(dMax), padL-8, Y(dMax));
+  actx.fillText(String(dMin), padL-8, Y(dMin));
+  actx.textBaseline="alphabetic"; actx.textAlign="left";
+  actx.fillText("deeper \u2191", padL-8, padT-12);
+  actx.fillText(String(aMin)+" gates", padL, h-padB+20);
+  actx.textAlign="right"; actx.fillText(String(aMax)+" gates", w-padR, h-padB+20);
+  actx.textAlign="center";
+  actx.fillText("bigger circuit \u2192", (padL+w-padR)/2, h-9);
+
+  // candidates: one fixed style for tried, one for the best. No per-frame alpha.
+  var shown=Math.min(aStep, D.search.length-1);
+  var best=Infinity, bp=null;
+  for(var k=0;k<=shown;k++){
+    var c=D.search[k];
+    if(c.c<=best){ best=c.c; bp=c; }
+  }
+  for(var j=0;j<=shown;j++){
+    var p=D.search[j], isBest = bp && p===bp;
+    if(isBest) continue;
+    actx.beginPath(); actx.arc(X(p.a),Y(p.d),4.5,0,Math.PI*2);
+    actx.fillStyle=accent; actx.globalAlpha=.42; actx.fill(); actx.globalAlpha=1;
+  }
+  if(bp){
+    var bx=X(bp.a), by=Y(bp.d);
+    actx.beginPath(); actx.arc(bx,by,6.5,0,Math.PI*2); actx.fillStyle=goodC; actx.fill();
+    actx.strokeStyle=goodC; actx.lineWidth=1.5; actx.globalAlpha=.4;
+    actx.beginPath(); actx.arc(bx,by,13,0,Math.PI*2); actx.stroke(); actx.globalAlpha=1;
+    // Place the caption above when there is room, otherwise beside, and never
+    // over the axis labels. It used to use a fixed offset and escape the plot.
+    actx.font='600 '+FONT; actx.fillStyle=goodC;
+    if(by-26 > padT+6){
+      actx.textAlign="center"; actx.textBaseline="alphabetic";
+      actx.fillText("best so far", Math.min(Math.max(bx,padL+40), w-padR-40), by-24);
+    } else {
+      var right = bx < (padL+w-padR)/2;
+      actx.textAlign = right ? "left" : "right";
+      actx.textBaseline="middle";
+      actx.fillText("best so far", right ? bx+20 : bx-20, by);
+      actx.textBaseline="alphabetic";
+    }
+  }
+
+  if(annealPaused){
+    actx.font=FONT; actx.fillStyle=dimC; actx.textAlign="right";
+    actx.fillText("paused", w-padR, padT-12);
+  }
+
+  var cu=D.search[shown];
+  $("aStep").textContent=(shown+1)+" of "+D.search.length;
+  $("aStrat").textContent=cu.s;
+  $("aCost").textContent=fmt(cu.c);
+  $("aBest").textContent=fmt(best===Infinity?cu.c:best);
+}
+
+/* Hovering should stop a replay, not fight it. */
+if(ann){
+  ann.addEventListener("mouseenter",function(){ annealPaused=true; drawAnneal(); });
+  ann.addEventListener("mouseleave",function(){ annealPaused=false; });
+  ann.addEventListener("touchstart",function(){ annealPaused=!annealPaused; drawAnneal(); },{passive:true});
+}
+
+function drawCurve(){
+  var w=cur.clientWidth,h=cur.clientHeight; if(!w) return;
+  var pl=58,pr=26,pt=34,pb=44;
+  cctx.clearRect(0,0,w,h);
+  var accent=css("--accent"), gridC=css("--grid"), dimC=css("--muted"), goodC=css("--good");
+  var vals=D.log.map(function(l){return l.net;});
+  var lo=Math.min(0,Math.min.apply(null,vals)), hi=Math.max(1,Math.max.apply(null,vals));
+  var X=function(i){ return pl+(w-pl-pr)*(i/(D.log.length-1)); };
+  var Y=function(v){ return h-pb-(h-pt-pb)*((v-lo)/(hi-lo)); };
+  cctx.strokeStyle=gridC; cctx.lineWidth=1;
+  for(var i=0;i<=4;i++){ var y=pt+(h-pt-pb)*i/4; cctx.beginPath(); cctx.moveTo(pl,y); cctx.lineTo(w-pr,y); cctx.stroke(); }
+  cctx.setLineDash([4,4]); cctx.beginPath(); cctx.moveTo(pl,Y(0)); cctx.lineTo(w-pr,Y(0)); cctx.stroke(); cctx.setLineDash([]);
+  cctx.beginPath(); cctx.moveTo(X(0),h-pb);
+  D.log.forEach(function(l,i){ cctx.lineTo(X(i),Y(l.net)); });
+  cctx.lineTo(X(D.log.length-1),h-pb); cctx.closePath();
+  cctx.fillStyle=css("--accent-soft"); cctx.fill();
+  cctx.beginPath();
+  D.log.forEach(function(l,i){ i?cctx.lineTo(X(i),Y(l.net)):cctx.moveTo(X(i),Y(l.net)); });
+  cctx.strokeStyle=accent; cctx.lineWidth=2.6; cctx.lineJoin="round"; cctx.stroke();
+  D.log.forEach(function(l,i){
+    if(!l.promoted) return;
+    cctx.strokeStyle=goodC; cctx.lineWidth=1.6; cctx.globalAlpha=.6;
+    cctx.beginPath(); cctx.moveTo(X(i),pt); cctx.lineTo(X(i),h-pb); cctx.stroke(); cctx.globalAlpha=1;
+    cctx.fillStyle=goodC; cctx.font='600 12.5px Inter, system-ui, sans-serif'; cctx.textAlign="center";
+    cctx.fillText("version "+l.promoted,X(i),pt-12);
+  });
+  cctx.fillStyle=dimC; cctx.font='12.5px Inter, system-ui, sans-serif';
+  cctx.textAlign="right"; cctx.fillText(hi.toFixed(0),pl-10,pt+5); cctx.fillText(lo.toFixed(0),pl-10,h-pb+5);
+  cctx.textAlign="left"; cctx.fillText("first batch",pl,h-16);
+  cctx.textAlign="right"; cctx.fillText("last batch",w-pr,h-16);
+}
+
+/* ===== feed ===== */
+var feed=$("feed"), fi=0;
+function pushFeed(){
+  var t=stream[fi%stream.length]; fi++;
+  var out=run(live.circuit,t.i).out, right=out===t.l;
+  var row=document.createElement("div");
+  row.className="frow";
+  row.innerHTML='<span class="verb '+(out?"y":"n")+'">'+(out?"Allow":"Stop")+'</span>'+
+    '<span class="addr">'+t.to+' &middot; block '+fmt(t.b)+'</span>'+
+    '<span class="res'+(right?"":" bad")+'">'+(right?"correct":(out?"should have stopped it":"it was fine"))+'</span>';
+  feed.insertBefore(row,feed.firstChild);
+  while(feed.children.length>9) feed.removeChild(feed.lastChild);
+}
+for(var f=0;f<7;f++) pushFeed();
+
+/* ===== the dial =====
+   The number on the slider is not a mood. A blocking rule is worth having when
+   the gain from the failures it catches beats the cost of the good traffic it
+   stops. Blocking a matching transaction gains 1 for each true positive and
+   costs k for each false one, so the rule pays off exactly when its precision
+   is above k / (k + 1). The dial sets k; that threshold follows from it; and
+   the agent then designs the rulebook that threshold allows. */
+var EV = (function(){
+  // Rebuild the evidence from the counted form. Identical rules either way:
+  // precision and support are sums, and summing ones is counting them.
+  var rows=[];
+  D.hist.forEach(function(h){
+    var input=h[0], n=h[1], bad=h[2];
+    if(bad) rows.push({input:input,label:0,w:bad});
+    if(n-bad) rows.push({input:input,label:1,w:n-bad});
+  });
+  return { nIn:D.features.length, rows:rows,
+           byInput:new Map(D.hist.map(function(h){ return [h[0],{n:h[1],ones:h[1]-h[2]}]; })) };
+})();
+
+var dialRun = null;
+function baseCircuit(){ var ir=new E.IR(D.features.length); return ir.emit([ir.ONE]); }
+
+function scoreCircuit(c, penalty){
+  var caught=0, missed=0, fblock=0, n=0, neg=0;
+  D.hist.forEach(function(h){
+    var out=run(c,h[0]).out;
+    var seen=h[1], bad=h[2], good=seen-bad;
+    n+=seen; neg+=bad;
+    if(out===0){ caught+=bad; fblock+=good; } else { missed+=bad; }
+  });
+  return { caught:caught, missed:missed, fblock:fblock, n:n, negatives:neg,
+           net:((caught-penalty*fblock)/(n||1))*1000,
+           catchRate: neg? caught/neg*100 : 0,
+           fbRate: (n-neg)? fblock/(n-neg)*100 : 0 };
+}
+
+function runDial(k){
+  dialRun=null;   // any run still pending will see this and stand down
+  var minPrecision = k/(k+1);
+  $("kShow").innerHTML = k+"&times;";
+  $("kExplain").textContent =
+    "A rule that stops transactions only pays for itself when it is right more than "
+    + (minPrecision*100).toFixed(0) + "% of the time. The agent will not keep one below that.";
+  $("working").textContent="Looking for rules in 36,320 transactions...";
+  $("prog").style.width="0%";
+
+  var base=baseCircuit();
+  var ind;
+  try{
+    ind = E.induce(base, EV, { minSupport:25, minHits:10, minPrecision:minPrecision, maxLits:4, maxRules:6 });
+  }catch(err){ $("working").textContent="Could not induce rules: "+err.message; return; }
+
+  if(!ind.rules.length){
+    $("yourResult").innerHTML="";
+    $("yourRules").innerHTML='<div class="yr">At '+k+'&times;, no rule is reliable enough to be worth keeping. The agent would leave every transaction alone, which is the honest answer rather than a cautious-looking one.</div>';
+    $("working").textContent="Done. No rule clears the bar.";
+    $("prog").style.width="100%";
+    return;
+  }
+
+  $("working").textContent="Designing a circuit for "+ind.rules.length+" rule"+(ind.rules.length>1?"s":"")+"...";
+
+  // Induction takes about 9ms and the search about 90ms, so this runs in one
+  // pass. An earlier version split it across animation frames to drive a
+  // progress bar, which was a mistake: browsers stop frames in a hidden tab and
+  // clamp timers there, so the panel could sit on "Designing..." indefinitely.
+  // A tenth of a second of work does not need scheduling, only a paint first.
+  var token={};
+  dialRun=token;
+  $("prog").style.width="35%";
+  setTimeout(function(){
+    if(dialRun!==token) return;        // a newer run has taken over
+    var last=null;
+    try{
+      for(var r=E.searchIter([ind.table], D.features.length, { iterations:20, seed:11 }), x=r.next(); !x.done; x=r.next()) last=x.value;
+    }catch(err){
+      $("working").textContent="Search failed: "+err.message;
+      $("prog").style.width="100%";
+      return;
+    }
+    finish(last);
+  }, 0);
+
+  function finish(v){
+    $("prog").style.width="100%";
+    if(!v){ $("working").textContent="No candidate passed verification."; return; }
+    var c=v.result.best.circuit;
+    var sc=scoreCircuit(c,k);
+    var shipped=scoreCircuit(live.circuit,k);
+    var bytes=E.encodeBody(c).length;
+    var rep=E.report(c);
+    var proof=1<<D.features.length;
+
+    $("yourResult").innerHTML=
+      cell("Failures stopped", sc.catchRate.toFixed(1)+"%", sc.catchRate>=shipped.catchRate?"var(--good)":null)+
+      cell("Good ones stopped", sc.fbRate.toFixed(2)+"%", sc.fbRate<=shipped.fbRate?"var(--good)":"var(--warn)")+
+      cell("Gates", rep.nand, null)+
+      cell("Depth", rep.depth, null)+
+      cell("Cost to run", fmt(rep.cost), null)+
+      cell("On chain", bytes+" B", null);
+
+    $("yourRules").innerHTML = ind.rules.map(function(r){
+      var txt=E.describeRule(r,D.features), parts=txt.split(" -> ");
+      return '<div class="yr"><span class="'+(r.target?"a":"b")+'">'+(r.target?"Let through":"Stop")+'</span> &middot; '+plain(txt)+'</div>';
+    }).join("") +
+      '<div class="yr">Proven on all '+fmt(proof)+' possible inputs. Publishing it would cost 0.0013 OKB.</div>';
+
+    $("working").textContent="Done. "+ind.rules.length+" rule"+(ind.rules.length>1?"s":"")+", "+rep.nand+" gates, checked on every input.";
+    $("yourBadge").textContent = Math.abs(sc.net-shipped.net)<0.01 ? "same as shipped" : (sc.net>shipped.net? "better here" : "different trade");
+  }
+  function cell(k2,v,colour){
+    return '<div class="rcell"><span class="k">'+k2+'</span><span class="v"'+(colour?' style="color:'+colour+'"':'')+'>'+v+'</span></div>';
+  }
+}
+
+var kEl=$("k");
+if(kEl){
+  var kT=null;
+  kEl.addEventListener("input",function(){
+    $("kShow").innerHTML=kEl.value+"&times;";
+    clearTimeout(kT); kT=setTimeout(function(){ runDial(+kEl.value); },160);
+  });
+}
+
+/* ===== sizing, reveal, loop ===== */
+var CANVAS_H={die:[470,340],anneal:[360,270],curve:[300,220]};
+function size(c){
+  var h=CANVAS_H[c.id];
+  if(h) c.style.height=(innerWidth<=860 ? h[1] : h[0])+"px";
+  if(!c.clientWidth) return;
+  var dpr=Math.min(devicePixelRatio||1,2);
+  c.width=Math.round(c.clientWidth*dpr); c.height=Math.round(c.clientHeight*dpr);
+  c.getContext("2d").setTransform(dpr,0,0,dpr,0,0);
+}
+function draw(){ if(!ready) return; drawDie(); drawAnneal(); drawCurve(); }
+function sizeAll(){ [die,ann,cur].forEach(size); draw(); }
+addEventListener("resize",sizeAll);
+
+var io=null;
+/* Reveal on scroll, but never at the cost of the page being readable. Anything
+   already near the viewport is shown at once, an observer handles the rest, and
+   a timer shows everything regardless. Content must never be left waiting on a
+   callback that may not fire. */
+function showAll(){
+  [].forEach.call(document.querySelectorAll(".reveal:not(.on)"),function(e){ e.classList.add("on"); });
+}
+function revealIn(){
+  if(reduce || !("IntersectionObserver" in window)){ showAll(); return; }
+  var vh=innerHeight||800;
+  [].forEach.call(document.querySelectorAll(".reveal:not(.on)"),function(e){
+    if(e.getBoundingClientRect().top < vh*1.15){ e.classList.add("on"); return; }
+    if(!io) io=new IntersectionObserver(function(en){
+      en.forEach(function(x){ if(x.isIntersecting){ x.target.classList.add("on"); io.unobserve(x.target); } });
+    },{rootMargin:"0px 0px -6% 0px"});
+    io.observe(e);
+  });
+  clearTimeout(revealIn._t);
+  revealIn._t=setTimeout(showAll,1600);
+}
+
+var last=0,fAcc=0,aAcc=0;
+function frame(t){
+  // Clamp the gap rather than discard the frame. The old guard skipped the
+  // whole body whenever a frame took over 120ms, which meant the animation
+  // stopped dead on a slow device or a throttled tab instead of just running
+  // slower. Clamping absorbs the jump after a tab wakes up and still advances
+  // at low frame rates.
+  var dt=Math.min(t-last, 100); last=t;
+  if(dt>0){
+    wave+=dt*0.0026;
+    if(wave>maxD+1.5){
+      var r=state.res.out, el=$("dOut");
+      el.textContent=r?"ALLOW":"STOP"; el.className="verdict "+(r?"allow":"block");
+      nextTx();
+    }
+    fAcc+=dt; if(fAcc>1600){ fAcc=0; pushFeed(); }
+    if(!annealPaused){
+      aAcc+=dt;
+      // one step every 170ms, then a clear pause on the finished chart before
+      // it starts again, so the restart reads as a restart and not a glitch
+      if(aAcc>170){ aAcc=0; aStep++; if(aStep>D.search.length+22) aStep=0; }
+    }
+    if(!document.querySelector('[data-view="policy"]').hidden) drawDie();
+    if(!document.querySelector('[data-view="search"]').hidden) drawAnneal();
+  }
+  requestAnimationFrame(frame);
+}
+
+var start=location.hash.slice(1);
+if(!VIEWS.some(function(v){return v[0]===start;})) start="overview";
+ready=true;
+show(start);
+sizeAll();
+revealIn();
+countUp();
+if(kEl) runDial(+kEl.value);
+addEventListener("scroll",revealIn,{passive:true});
+if(reduce){ wave=maxD+2; aStep=D.search.length-1; draw(); }
+else requestAnimationFrame(frame);
+})();
+</script>

@@ -1,0 +1,10 @@
+{
+  "name": "anneal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An agent whose decision policy is a TapeOut circuit on X Layer, and which re-tapes itself.",
+  "scripts": {
+    "validate": "node scripts/validate.mjs"
+  }
+}

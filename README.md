@@ -1,0 +1,102 @@
+# ANNEAL
+
+An agent whose decision policy is a TapeOut circuit on X Layer, which watches how
+its own decisions turn out and publishes a provably better successor when the
+evidence justifies the cost.
+
+No dependencies anywhere. `node_modules` is empty and stays that way.
+
+## Run it
+
+```bash
+node scripts/audit.mjs          # 70 checks, including the ABI encoders
+node scripts/validate.mjs       # 18 checks against X Layer mainnet
+node scripts/synth-demo.mjs     # synthesis benchmark, every circuit proven
+node scripts/chain-demo.mjs     # the agent on 36,320 real transactions
+node scripts/leakage-check.mjs  # proves no feature sees the future
+node scripts/build-ui.mjs       # bundle engine + data into ui/index.html
+node ui/serve.mjs               # preview at http://localhost:8731
+```
+
+## What is here
+
+| Path | |
+|---|---|
+| `src/` | The engine. Portable: the same files run in Node and in the browser. |
+| `scripts/` | Thin shells. Node only. |
+| `ui/` | The console. `app.html` is the template, `index.html` is built. |
+| `fixtures/` | 36,320 real X Layer transactions, so every result reproduces offline. |
+
+`src/` has no imports from `node:`, which is enforced by the fact that the page
+bundles it unchanged. The audit checks that the bundle and the modules produce
+identical circuits.
+
+## Results
+
+| | |
+|---|---|
+| Failed transactions it would have stopped | 1,660 of 1,912 (86.8%) |
+| Good transactions it got in the way of | 208 (0.60%) |
+| Versions published | 3 |
+| Total spent | 0.0026 OKB |
+| Live netlist | 98 bytes |
+
+Read [CHAIN-DATA.md](CHAIN-DATA.md) for what is wrong with those figures. The
+window is not typical, the traffic is mostly bots, and 86.8% is a ceiling.
+
+## Documents
+
+- [FORMAT.md](FORMAT.md) the tapnet netlist format, which is documented nowhere else
+- [SYNTHESIS.md](SYNTHESIS.md) how a truth table becomes a cheap proven circuit
+- [LEARNING.md](LEARNING.md) the loop, and three failures that shaped it
+- [CHAIN-DATA.md](CHAIN-DATA.md) the real data, and its limits
+
+## Publishing
+
+Neither publisher ever holds a key. They build calldata; a wallet signs it.
+
+```bash
+node scripts/deweb-publish.mjs --container 0x...   # the page, on chain
+node scripts/announce.mjs --processor 0x... --id 1 --to 0x...   # the changelog
+```
+
+The console is 4 chunks, 5 transactions, about **0.000330 OKB**. Names on X Layer
+currently cost nothing: `DomainBinding.monthlyFee()` returns zero.
+
+## Deploying
+
+The console is a single committed file with no build step, so a container just
+serves it.
+
+```bash
+docker build -t anneal .
+docker run -p 8080:8080 anneal
+```
+
+`server.mjs` serves `ui/` and nothing else, on `PORT` (default 8080), with
+`/healthz` for the platform's health check. There is no backend: the page reads
+X Layer directly from the browser, so nothing needs a key, a database or an
+outbound allowlist.
+
+Rebuild the page after changing `ui/app.html` or the engine:
+
+```bash
+node scripts/build-ui.mjs
+```
+
+This is a convenience. The page is meant to live on DeWEB, where there is no
+server at all, and `scripts/deweb-publish.mjs` prepares that.
+
+## Known limits
+
+- The TapeSend hub on X Layer answers with implementation `0xf6b8...9261`, which
+  is not the one TapeKit pins for this chain. It has been upgraded since. Verify
+  before relying on message delivery.
+- There is no public way to create a processor from the factory ABI we can see.
+  Create one through tapeout.net and pass its address in.
+- `IR` is combinational by design: `emit()` only produces NAND. Sequential
+  circuits are built with tapnet's `Builder`.
+- Exhaustive proof caps at 22 inputs. Past that this needs a SAT check and the
+  word "proven" needs qualifying.
+- The cost formula's `g` may or may not include latches. We read it as excluding
+  them, which changes nothing while policies stay combinational.

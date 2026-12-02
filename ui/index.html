@@ -1,0 +1,2564 @@
+<title>ANNEAL Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Five named views behind a top nav, generous type, soft cards.
+   Mono is reserved for data that is genuinely code; everything the reader has
+   to understand is set in Inter. */
+:root{
+  --a-l:#a8620a; --a-d:#f2a73b;
+  --accent:var(--a-l);
+  --accent-soft:color-mix(in srgb, var(--accent) 11%, transparent);
+  --accent-line:color-mix(in srgb, var(--accent) 38%, transparent);
+
+  --bg:#faf9f7; --panel:#ffffff; --panel-2:#f4f2ee; --raise:#ffffff;
+  --line:#e6e2da; --line-2:#d3cdc1;
+  --fg:#17191b; --fg-2:#3f4347; --muted:#676b70; --dim:#6f6f6b;
+  --good:#15724a; --warn:#9a5a08; --bad:#b32f45;
+  --grid:#ebe8e1;
+  --shadow:0 1px 2px rgba(20,18,14,.05), 0 8px 24px -12px rgba(20,18,14,.14);
+  --shadow-up:0 2px 4px rgba(20,18,14,.06), 0 18px 40px -16px rgba(20,18,14,.22);
+
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
+  --body:Inter,system-ui,-apple-system,sans-serif;
+  --r:14px; --r-sm:9px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+:root[data-accent="tapeout"]  { --a-l:#146c43; --a-d:#4ade9b; }
+:root[data-accent="plasma"]   { --a-l:#07707f; --a-d:#3ad6e8; }
+:root[data-accent="dopant"]   { --a-l:#5540bd; --a-d:#9b82ff; }
+:root[data-accent="phosphor"] { --a-l:#0f6a44; --a-d:#3ad996; }
+:root[data-accent="quench"]   { --a-l:#ab2c4d; --a-d:#ff5d7d; }
+:root[data-accent="sapphire"] { --a-l:#1a56ad; --a-d:#5fa2ff; }
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --accent:var(--a-d);
+    --bg:#080a0e; --panel:#10151c; --panel-2:#161d26; --raise:#141b24;
+    --line:#1e2730; --line-2:#2d3945;
+    --fg:#e6edf4; --fg-2:#c2ccd6; --muted:#8e9caa; --dim:#7d8a99;
+    --good:#45e0a0; --warn:#f5b254; --bad:#ff6b88;
+    --grid:#161d26;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+    --shadow-up:0 2px 6px rgba(0,0,0,.5), 0 22px 48px -18px rgba(0,0,0,.85);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --accent:var(--a-d);
+  --bg:#080a0e; --panel:#10151c; --panel-2:#161d26; --raise:#141b24;
+  --line:#1e2730; --line-2:#2d3945;
+  --fg:#e6edf4; --fg-2:#c2ccd6; --muted:#8e9caa; --dim:#7d8a99;
+  --good:#45e0a0; --warn:#f5b254; --bad:#ff6b88;
+  --grid:#161d26;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  --shadow-up:0 2px 6px rgba(0,0,0,.5), 0 22px 48px -18px rgba(0,0,0,.85);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:var(--body);font-size:17px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+.wrap{
+  max-width:1220px;margin:0 auto;
+  padding-left:max(20px,env(safe-area-inset-left,0px));
+  padding-right:max(20px,env(safe-area-inset-right,0px));
+}
+
+/* ---------------- header ---------------- */
+header{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:30;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.hrow{display:flex;align-items:center;gap:18px;padding-block:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brand .glyph{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  background:var(--accent-soft);border:1px solid var(--accent-line);
+  transition:transform .4s var(--ease);
+}
+.brand:hover .glyph{transform:rotate(-8deg) scale(1.06)}
+.brand h1{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:.12em;margin:0;line-height:1.1}
+.brand .tagline{display:block;font-size:12.5px;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.spacer{flex:1 1 auto}
+
+nav{display:flex;gap:4px;flex-wrap:wrap}
+.tab{
+  position:relative;font:inherit;font-size:15px;font-weight:500;cursor:pointer;min-height:44px;
+  background:none;border:0;color:var(--muted);padding:10px 15px;border-radius:999px;
+  transition:color .2s var(--ease), background .2s var(--ease);
+}
+.tab:hover{color:var(--fg);background:var(--panel-2)}
+.tab[aria-selected="true"]{color:var(--fg);background:var(--accent-soft)}
+.tab[aria-selected="true"]::after{
+  content:"";position:absolute;left:15px;right:15px;bottom:3px;height:2px;
+  background:var(--accent);border-radius:2px;animation:slideIn .35s var(--ease);
+}
+@keyframes slideIn{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.swatches{display:flex;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:var(--shadow)}
+.sw{
+  width:20px;height:20px;border-radius:50%;border:0;cursor:pointer;padding:0;position:relative;
+  transition:transform .22s var(--ease);
+}
+/* The dot stays 20px because a row of big circles looks silly, but the thing
+   you actually hit is 46px, which is what a thumb needs. */
+.sw::before{content:"";position:absolute;inset:-13px;border-radius:50%}
+.sw::after{
+  content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;
+  transition:border-color .2s var(--ease);
+}
+.sw:hover{transform:scale(1.22)}
+.sw[aria-pressed="true"]::after{border-color:var(--fg)}
+.sw:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.btn{
+  font:inherit;font-size:14px;font-weight:500;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);color:var(--fg-2);
+  padding:11px 18px;border-radius:999px;box-shadow:var(--shadow);min-height:44px;
+  transition:transform .2s var(--ease), box-shadow .2s var(--ease), color .2s, border-color .2s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-up);color:var(--fg);border-color:var(--line-2)}
+.btn:active{transform:translateY(0)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------------- views ---------------- */
+.view{padding-block:52px 72px;animation:viewIn .45s var(--ease)}
+.view[hidden]{display:none}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;
+}
+.kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.72)}}
+
+h2.big{
+  font-family:var(--display);font-weight:700;letter-spacing:-.02em;
+  font-size:clamp(30px,4.6vw,50px);line-height:1.12;margin:0 0 20px;max-width:17em;text-wrap:balance;
+}
+h2.big b{color:var(--accent);font-weight:700}
+.lede{font-size:clamp(17px,2vw,20px);line-height:1.6;color:var(--fg-2);max-width:32em;margin:0 0 10px}
+.sub{font-size:16px;color:var(--muted);max-width:36em;margin:0}
+
+h3.sec{font-family:var(--display);font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.015em;margin:0 0 10px}
+.sechead{margin-bottom:26px}
+
+/* cards */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);overflow:hidden;
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.card.hoverable:hover{transform:translateY(-3px);box-shadow:var(--shadow-up);border-color:var(--line-2)}
+.cardhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 22px;border-bottom:1px solid var(--line)}
+.cardhead h4{font-family:var(--display);font-size:17px;font-weight:600;margin:0}
+.cardhead .note{font-size:14px;color:var(--muted)}
+.pill{
+  font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--line-2);color:var(--muted);white-space:nowrap;
+  transition:border-color .2s,color .2s;
+}
+.pill:hover{border-color:var(--accent-line);color:var(--fg-2)}
+.pill.accent{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+
+/* stat grid */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:40px}
+.stat{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;cursor:default;
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.stat::before{
+  content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent);
+  transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease);
+}
+.stat:hover{transform:translateY(-4px);box-shadow:var(--shadow-up);border-color:var(--line-2)}
+.stat:hover::before{transform:scaleX(1)}
+.stat .k{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-bottom:10px}
+.stat .v{display:block;font-family:var(--display);font-size:clamp(34px,4.4vw,46px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat .n{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+.stat.hero .v{color:var(--accent)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:46px}
+.step{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;
+  box-shadow:var(--shadow);position:relative;
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.step:hover{transform:translateY(-4px);box-shadow:var(--shadow-up);border-color:var(--accent-line)}
+.step .num{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin-bottom:16px;
+  font-family:var(--display);font-weight:700;font-size:15px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);
+  transition:transform .3s var(--ease);
+}
+.step:hover .num{transform:scale(1.12) rotate(-6deg)}
+.step h4{font-family:var(--display);font-size:19px;margin:0 0 8px;font-weight:600}
+.step p{margin:0;font-size:16px;color:var(--muted);line-height:1.6}
+
+/* canvas panels */
+canvas{display:block;width:100%;max-width:100%}
+.readout{display:flex;gap:34px;flex-wrap:wrap;padding:20px 22px;border-top:1px solid var(--line);align-items:flex-end}
+.readout .k{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.readout .v{font-family:var(--mono);font-size:19px;font-variant-numeric:tabular-nums}
+.verdict{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:.02em;transition:color .25s}
+.verdict.allow{color:var(--good)} .verdict.block{color:var(--bad)}
+.onlynarrow{display:none;margin:0;padding:14px 22px 0;font-size:14.5px;color:var(--muted);line-height:1.5}
+.proofbar{padding:16px 22px;border-top:1px solid var(--line);font-size:15px;color:var(--muted);background:var(--panel-2)}
+.proofbar b{color:var(--good);font-weight:600}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px}
+
+/* feed */
+.feed{max-height:420px;overflow:hidden}
+.frow{
+  display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);
+  font-size:15px;animation:drop .45s var(--ease);transition:background .2s;
+}
+.frow:hover{background:var(--panel-2)}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.frow .verb{font-weight:600;min-width:62px}
+.frow .verb.y{color:var(--good)} .frow .verb.n{color:var(--bad)}
+.frow .addr{font-family:var(--mono);font-size:13.5px;color:var(--muted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.frow .res{font-size:13.5px;color:var(--dim)}
+.frow .res.bad{color:var(--warn);font-weight:500}
+
+/* table */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--muted);padding:16px 20px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:16px 20px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:var(--panel-2)}
+tbody tr:last-child td{border-bottom:none}
+tr[data-live="1"]{background:var(--accent-soft)}
+td.num{font-family:var(--mono)}
+td.why{white-space:normal;color:var(--muted);font-size:14.5px;min-width:200px}
+
+/* rules */
+.rulegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.rulecard{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px;
+  box-shadow:var(--shadow);transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.rulecard:hover{transform:translateY(-4px);box-shadow:var(--shadow-up);border-color:var(--accent-line)}
+.rulecard .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.badge{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;letter-spacing:.02em}
+.badge.block{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.badge.allow{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.rulecard .plain{font-size:16.5px;line-height:1.55;margin:0 0 14px;color:var(--fg)}
+.rulecard code{font-family:var(--mono);font-size:13.5px;color:var(--muted);display:block;padding:12px 14px;background:var(--panel-2);border-radius:var(--r-sm);line-height:1.6;word-break:break-word}
+.rulecard .meta{display:flex;gap:18px;margin-top:14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.rulecard .meta b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* diff */
+.diff{display:grid;grid-template-columns:1fr 1fr}
+.diff>div{padding:20px 22px;min-width:0;overflow-x:auto}
+.diff>div::-webkit-scrollbar{height:8px}
+.diff>div+div{border-left:1px solid var(--line)}
+/* Pinned, because it lives inside the scrolling box: without this the
+   heading slides out of view and reads as "neration 3". */
+.diff .lbl{position:sticky;left:0;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:14px}
+.diff pre{margin:0;font-family:var(--mono);font-size:13.5px;line-height:2;white-space:pre}
+.ln{display:block;padding:1px 8px;border-radius:5px;transition:background .2s}
+.ln.add{background:color-mix(in srgb,var(--good) 15%,transparent)}
+.ln.del{background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.ln.ctx{color:var(--muted)}
+.ln:hover{background:var(--panel-2)}
+
+/* caveats */
+.caveats{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;margin-top:26px}
+.caveat{
+  background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);
+  border-radius:var(--r);padding:22px 24px;box-shadow:var(--shadow);
+  transition:transform .3s var(--ease), box-shadow .3s var(--ease);
+}
+.caveat:hover{transform:translateY(-3px);box-shadow:var(--shadow-up)}
+.caveat h4{font-family:var(--display);font-size:17.5px;margin:0 0 8px;font-weight:600}
+.caveat p{margin:0;font-size:15.5px;color:var(--muted);line-height:1.6}
+
+footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--muted);font-size:14.5px;display:flex;gap:28px;flex-wrap:wrap}
+
+/* the dial */
+.dial{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:38px}
+.dialpanel{padding:28px 26px}
+.slider{width:100%;margin:22px 0 10px;accent-color:var(--accent);height:44px;cursor:grab;touch-action:none}
+.slider:active{cursor:grabbing}
+.scale{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted)}
+.kval{font-family:var(--display);font-size:clamp(30px,4vw,42px);font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.kval b{color:var(--accent)}
+.explain{font-size:16px;color:var(--fg-2);margin:14px 0 0;line-height:1.6;min-height:3.2em}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.rcell{background:var(--panel);padding:18px 16px}
+.rcell .k{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.rcell .v{display:block;font-family:var(--display);font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.bar{height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;border-radius:3px;transition:width .3s var(--ease)}
+.working{font-size:14.5px;color:var(--muted);margin-top:12px;min-height:1.4em}
+.yourrules{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.yr{font-size:15px;color:var(--fg-2);padding:12px 14px;background:var(--panel-2);border-radius:var(--r-sm);line-height:1.5}
+.yr .b{font-weight:600;color:var(--bad)} .yr .a{font-weight:600;color:var(--good)}
+
+/* chain strip in the header */
+.chainchip{
+  display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);
+  padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+  font-variant-numeric:tabular-nums;transition:border-color .2s,color .2s;
+}
+.chainchip:hover{border-color:var(--accent-line);color:var(--fg-2)}
+.chainchip .live{width:7px;height:7px;border-radius:50%;background:var(--good);animation:breathe 2.4s ease-in-out infinite}
+.namechip{text-decoration:none;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.namechip:hover{color:var(--accent)}
+
+.reveal{opacity:0;transform:translateY(22px)}
+.reveal.on{opacity:1;transform:none;transition:opacity .7s var(--ease), transform .7s var(--ease)}
+
+/* ---------- menu: a row on desktop, a panel on phones ---------- */
+.menu{display:flex;align-items:center;gap:18px;flex:1 1 auto;justify-content:flex-end}
+.burger{
+  display:none;width:46px;height:46px;border-radius:12px;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);padding:0;
+  flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  transition:border-color .2s,background .2s;
+}
+.burger:hover{border-color:var(--line-2)}
+.burger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.burger span{display:block;width:19px;height:2px;background:var(--fg);border-radius:2px;transition:transform .3s var(--ease),opacity .2s}
+.burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+.burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+@media (max-width:1040px){
+  .cols{grid-template-columns:1fr}
+  .dial{grid-template-columns:1fr}
+}
+
+@media (max-width:860px){
+  .burger{display:flex}
+  /* A 139px header on a phone is a wall. One row, 64px. */
+  .hrow{flex-wrap:nowrap;gap:12px;padding-block:9px}
+  .brand{min-width:0;flex:0 1 auto}
+  .brand h1{font-size:17px}
+  .hdr-block{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .menu{
+    position:fixed;left:0;right:0;top:var(--hdr,70px);
+    display:flex;flex-direction:column;align-items:stretch;gap:0;
+    background:var(--panel);border-bottom:1px solid var(--line);
+    box-shadow:var(--shadow-up);
+    padding:10px max(16px,env(safe-area-inset-left,0px)) 18px;
+    max-height:calc(100vh - var(--hdr,70px));overflow-y:auto;
+    opacity:0;visibility:hidden;transform:translateY(-10px);
+    transition:opacity .25s var(--ease),transform .25s var(--ease),visibility .25s;
+    z-index:29;
+  }
+  .menu.open{opacity:1;visibility:visible;transform:none}
+  .menu nav{flex-direction:column;gap:2px;width:100%}
+  .menu .tab{
+    width:100%;text-align:left;border-radius:10px;padding:15px 16px;font-size:17px;min-height:52px;
+  }
+  .menu .tab[aria-selected="true"]::after{display:none}
+  .menu .tab[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .tools{width:100%;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+  .tools .namechip{order:3;width:100%;max-width:none;justify-content:center;min-height:44px;align-items:center}
+  .swatches{flex:1 1 auto;justify-content:space-between;padding:10px 14px;min-height:46px}
+  .btn{min-height:46px}
+
+  /* two columns suits a tablet; phones drop to one at 640 below */
+  .stats,.steps,.caveats,.rulegrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .result{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+  .onlynarrow{display:block}
+  /* the readout stops being a row and becomes a small record */
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;align-items:start}
+  .readout .spacer{display:none}
+  .readout>div:last-child{grid-column:1 / -1;text-align:left}
+  .view{padding-block:32px 48px}
+  h2.big{font-size:clamp(27px,7.4vw,34px);max-width:none}
+  .lede{font-size:17px;max-width:none}
+  .sub{max-width:none}
+  .hero-sub{font-size:16px}
+  .stat{padding:22px 20px}
+  .stat .v{font-size:clamp(30px,8.6vw,38px)}
+  .cardhead{padding:16px 18px}
+  .readout{gap:18px 26px;padding:18px}
+  .verdict{font-size:26px}
+
+}
+
+@media (max-width:640px){
+  /* one column, and tables become stacked records: an 8-column grid has no
+     business on a phone, and a horizontal scrollbar is not a layout. */
+  .stats,.steps,.caveats,.rulegrid,.diff,.result{grid-template-columns:1fr}
+  .diff>div+div{border-left:none;border-top:1px solid var(--line)}
+  /* A sideways scroll is not a way to read code on a phone. Wrap it, and
+     indent the continuation so a wrapped line still reads as one step. */
+  .diff pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.85}
+  .diff .ln{padding-left:1.6em;text-indent:-1.6em}
+  .diff>div{overflow-x:visible;padding:16px 18px}
+  table,thead,tbody,tr,th,td{display:block}
+  thead{display:none}
+  tbody tr{border-bottom:1px solid var(--line);padding:14px 18px}
+  tbody tr:last-child{border-bottom:none}
+  td{
+    display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+    border:0;padding:7px 0;white-space:normal;
+  }
+  td::before{
+    content:attr(data-label);color:var(--muted);font-size:14px;font-weight:500;
+    flex:0 0 auto;
+  }
+  td.why{text-align:right}
+}
+
+@media (max-width:560px){
+  .brand .tagline{display:none}
+  .brand .glyph{width:34px;height:34px;border-radius:10px}
+}
+@media (max-width:420px){
+  .hdr-block{font-size:12px;padding:6px 9px}
+  .result{grid-template-columns:1fr}
+  .readout{gap:16px 22px}
+  h2.big{font-size:clamp(25px,7.6vw,30px)}
+}
+
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} .reveal{opacity:1;transform:none} }
+</style>
+
+<header>
+  <div class="wrap hrow">
+    <a class="brand" href="#overview">
+      <span class="glyph">
+        <svg width="20" height="20" viewBox="0 0 26 26" aria-hidden="true">
+          <rect x="4.5" y="4.5" width="17" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)"/>
+          <rect x="9.5" y="9.5" width="7" height="7" rx="1" fill="currentColor" style="color:var(--accent)"/>
+        </svg>
+      </span>
+      <span class="brandtext"><h1>ANNEAL</h1><span class="tagline">Policy you can read</span></span>
+    </a>
+    <span class="chainchip hdr-block" id="chain" title="X Layer block height, read live"><span class="live"></span><span id="blockNo">connecting</span></span>
+    <div class="spacer"></div>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="menu" id="menu">
+      <nav id="nav" role="tablist" aria-label="Sections"></nav>
+      <div class="tools">
+        <a class="chainchip namechip" id="tapeName" href="https://tapekit.org/" target="_blank" rel="noopener" title="Open this page through the TapeKit gateway">not yet on chain</a>
+        <div class="swatches" id="sw" role="group" aria-label="Accent colour"></div>
+        <button class="btn" id="theme">Theme</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ OVERVIEW ============ -->
+<section class="view" data-view="overview" role="tabpanel">
+  <span class="kicker"><span class="dot"></span>Live on X Layer</span>
+  <h2 class="big">An agent whose rulebook is <b>public hardware</b>, and which rewrites it when the evidence says it is wrong.</h2>
+  <p class="lede">Most software decides things behind a closed door. This one publishes its rulebook to the blockchain as a circuit, so anyone can read it, run it for free, and check it was followed.</p>
+  <p class="sub">Every figure on this page came from <b id="txCount">0</b> real transactions on X Layer. The outcome is taken straight from the chain: the transaction either worked, or it failed and burned its gas. The agent started with no rulebook at all.</p>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h4>It watches</h4><p>Every transaction, and whether it succeeded. No human labels anything, and nothing is guessed.</p></div>
+    <div class="step"><div class="num">2</div><h4>It finds its mistakes</h4><p>When a pattern keeps costing people money, it works out the rule behind it instead of memorising individual cases.</p></div>
+    <div class="step"><div class="num">3</div><h4>It proves, then publishes</h4><p>The new rule is checked against all 4,096 possible inputs, then written to the chain as a circuit. That costs 0.0013 OKB.</p></div>
+  </div>
+
+  <div class="sechead" style="margin-top:78px">
+    <h3 class="sec">Set it yourself</h3>
+    <p class="sub">Everything above used one judgement of mine: that stopping a good transaction is five times worse than letting a failing one through. That is your call, not mine. Move the dial and the agent designs a different rulebook, here, in front of you.</p>
+  </div>
+  <div class="dial">
+    <div class="card dialpanel">
+      <p class="kval">Stopping a good one is <b id="kShow">5&times;</b> worse</p>
+      <input class="slider" id="k" type="range" min="1" max="12" step="1" value="5" aria-label="How much worse it is to stop a good transaction">
+      <div class="scale"><span>1&times; &middot; catch everything</span><span>12&times; &middot; never interfere</span></div>
+      <p class="explain" id="kExplain"></p>
+      <div class="bar"><i id="prog"></i></div>
+      <p class="working" id="working">Ready.</p>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column">
+      <div class="cardhead"><h4>The rulebook it writes for you</h4><div class="spacer"></div><span class="pill" id="yourBadge">yours</span></div>
+      <div class="result" id="yourResult"></div>
+      <div style="padding:20px 22px;flex:1 1 auto">
+        <div class="yourrules" id="yourRules"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sechead" style="margin-top:78px">
+    <h3 class="sec">What is wrong with this</h3>
+    <p class="sub">These matter more than the headline figures, so they are on the front page rather than buried.</p>
+  </div>
+  <div class="caveats">
+    <div class="caveat"><h4>This window is not typical</h4><p>An earlier sample showed a 1.07% failure rate. This window shows 5.26%, five times higher. Something specific was happening here.</p></div>
+    <div class="caveat"><h4>The traffic is mostly bots</h4><p>36,320 transactions from only 678 senders. The agent does well partly because the same few actors keep repeating the same mistakes. Treat 86.8% as a ceiling.</p></div>
+    <div class="caveat"><h4>The money saved is small</h4><p>0.0118 OKB of wasted gas prevented, against 0.0078 OKB of good traffic stopped. Gas on X Layer is cheap. The catch rate is the story here, not the savings.</p></div>
+    <div class="caveat"><h4>Some rules say very little</h4><p>Alongside the genuinely useful ones, it produces broad rules that mostly undo its own over-blocking rather than expressing anything real.</p></div>
+  </div>
+</section>
+
+<!-- ============ LIVE POLICY ============ -->
+<section class="view" data-view="policy" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>Generation <span id="kGen">3</span></span>
+  <h2 class="big">The rulebook, running.</h2>
+  <p class="lede">This is the real circuit, read back from the blockchain and run here in your browser. Real transactions flow through it from left to right, and the verdict on the right is what it decided.</p>
+
+  <div class="cols reveal" style="margin-top:38px">
+    <div class="card hoverable">
+      <div class="cardhead">
+        <h4>Generation <span id="dGen">3</span></h4>
+        <span class="pill accent">Live</span>
+        <div class="spacer"></div>
+        <span class="pill" id="dShape">14 gates</span>
+        <span class="pill" id="dCost">cost 1,750</span>
+      </div>
+      <canvas id="die" height="470" aria-label="The live circuit with signals moving through its gates"></canvas>
+      <div class="readout">
+        <div><span class="k">Signals in</span><span class="v" id="dIn">000000000000</span></div>
+        <div><span class="k">Sent to</span><span class="v" id="dTo">0x000000</span></div>
+        <div class="spacer"></div>
+        <div style="text-align:right"><span class="k">Decision</span><span class="verdict allow" id="dOut">ALLOW</span></div>
+      </div>
+      <p class="onlynarrow">Twelve signals come in on the left, one decision comes out on the right. Their names appear on a wider screen.</p>
+      <div class="proofbar" id="selfcheck">checking this page against the reference...</div>
+    </div>
+
+    <div class="card hoverable">
+      <div class="cardhead"><h4>What it is deciding</h4><div class="spacer"></div><span class="pill">live replay</span></div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SEARCH ============ -->
+<section class="view" data-view="search" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>40 candidates</span>
+  <h2 class="big">How it found this circuit.</h2>
+  <p class="lede">The same rule can be built many ways, and most of them are expensive. Running a circuit costs its size multiplied by its depth <b>cubed</b>, so a short wide circuit beats a tall narrow one by a wide margin. This is the real search that produced the live rulebook.</p>
+
+  <div class="card hoverable reveal" style="margin-top:38px">
+    <div class="cardhead"><h4>Candidates, as they were tried</h4><div class="spacer"></div><span class="pill">cheaper is left and down</span></div>
+    <canvas id="anneal" height="360" aria-label="Candidate circuits plotted by size and depth as the search runs"></canvas>
+    <div class="readout">
+      <div><span class="k">Step</span><span class="v" id="aStep">1</span></div>
+      <div><span class="k">Method</span><span class="v" id="aStrat">sop</span></div>
+      <div><span class="k">This candidate</span><span class="v" id="aCost">0</span></div>
+      <div><span class="k">Best so far</span><span class="v" id="aBest" style="color:var(--accent)">0</span></div>
+      <div class="spacer"></div>
+      <div style="text-align:right"><span class="k">Checked</span><span class="v" style="color:var(--good)">4,096 of 4,096</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section class="view" data-view="history" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>Three generations</span>
+  <h2 class="big">Every version it ever published.</h2>
+  <p class="lede">Generation 3 is the interesting one. It was no better at deciding, so there was no accuracy case for it at all. The agent published it because the same decisions ran on a circuit 42% cheaper.</p>
+
+  <div class="card hoverable reveal" style="margin-top:38px">
+    <div class="cardhead"><h4>How well it was doing, batch by batch</h4><div class="spacer"></div><span class="pill">scored before it learned from each batch</span></div>
+    <canvas id="curve" height="300" aria-label="Value delivered per thousand transactions across 25 batches"></canvas>
+  </div>
+
+  <div class="card reveal tablewrap" style="margin-top:22px">
+    <table>
+      <thead><tr><th>Version</th><th>Gates</th><th>Depth</th><th>Cost to run</th><th>Size on chain</th><th>Value per 1,000</th><th>Paid</th><th>Why it shipped</th></tr></thead>
+      <tbody id="lin"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ RULES ============ -->
+<section class="view" data-view="rules" role="tabpanel" hidden>
+  <span class="kicker"><span class="dot"></span>Learned, not written</span>
+  <h2 class="big">What it worked out on its own.</h2>
+  <p class="lede">Nobody wrote these. The agent found them in scattered outcomes, then proved each one against all 4,096 possible inputs before spending anything to publish it.</p>
+  <div class="rulegrid reveal" id="rules" style="margin-top:38px"></div>
+
+  <div class="sechead" style="margin-top:72px"><h3 class="sec">Generation 2 against generation 3</h3>
+    <p class="sub">The actual gates, decoded from the bytes each version stores on the blockchain. Red was removed, green was added.</p></div>
+  <div class="card reveal">
+    <div class="cardhead"><h4>Gate by gate</h4><div class="spacer"></div><span class="pill" id="diffStat">cost</span></div>
+    <div class="diff"><div><div class="lbl">Generation 2</div><pre id="d2"></pre></div><div><div class="lbl">Generation 3, live now</div><pre id="d3"></pre></div></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <span>Running a rule is free. Anyone can repeat any decision on this page.</span>
+  <span>Publishing a new version costs 0.0013 OKB.</span>
+  <span id="gen"></span>
+</footer>
+
+<script id="anneal-engine">(function(){
+"use strict";
+/* ===== tapnet.mjs ===== */
+// tapnet/1 codec — the on-chain netlist format used by TapeOut circuits.
+//
+// Layout, confirmed against a real circuit (TapeCode-Test1 #1, X Layer) and
+// against the on-chain validator's own revert messages:
+//
+//   0..7    magic  54 41 50 4e 45 54 01 00   ("TAPNET", version 1, flags 0)
+//   8..11   nIn    uint32be
+//   12..15  nOut   uint32be
+//   16..    records, variable length:
+//             0x00 NAND  [op][a u24be][b u24be]   7 bytes
+//             0x01 LATCH [op][d u24be]            4 bytes
+//             0x02 REF   [op][cpu 20][id 8][nIns 1][nOuts 1][ins u24 x nIns]
+//
+// Signal numbering: 0 is constant 0, 1 is constant 1, inputs occupy 2 .. 2+nIn-1,
+// and each gate produces the next signal after that. The circuit's outputs are
+// the LAST nOut signals — they are not listed anywhere in the file.
+//
+// NAND may only reference signals produced strictly before its own output.
+// LATCH may reference any signal, including later ones: that is what makes
+// sequential circuits possible.
+
+const OP = { NAND: 0x00, LATCH: 0x01, REF: 0x02 };
+const MAGIC = Uint8Array.from([0x54, 0x41, 0x50, 0x4e, 0x45, 0x54, 0x01, 0x00]);
+const MAX_SIGNALS = 1 << 24;
+const MAX_PINS = 1 << 16;
+
+const u32be = (b, p) => ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) >>> 0;
+const u24be = (b, p) => (b[p] << 16) | (b[p + 1] << 8) | b[p + 2];
+
+function decode(input) {
+  const b = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (b.length <= 16) throw new Error("tapnet: file too short");
+  for (let i = 0; i < 8; i++) {
+    if (b[i] !== MAGIC[i]) throw new Error("tapnet: bad magic");
+  }
+  const nIn = u32be(b, 8), nOut = u32be(b, 12);
+  return decodeBody(b.subarray(16), nIn, nOut);
+}
+
+/**
+ * Decode the bare record stream — no magic, no pin counts.
+ *
+ * This is what the chain itself stores and what tapeout() expects, because
+ * nIn and nOut travel as separate arguments. The .tapnet FILE format is this
+ * same stream with a 16-byte header bolted on for off-chain storage. Passing a
+ * whole file to tapeout() gets you `bad opcode`, since the contract reads the
+ * magic's first byte, 0x54, as an instruction.
+ */
+function decodeBody(input, nIn, nOut) {
+  const b = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (nIn > MAX_PINS || nOut < 1 || nOut > MAX_PINS) {
+    throw new Error(`tapnet: bad pin counts nIn=${nIn} nOut=${nOut}`);
+  }
+
+  const gates = [];
+  let hasRef = false, p = 0;
+  while (p < b.length) {
+    const op = b[p++];
+    if (op === OP.NAND) {
+      if (p + 6 > b.length) throw new Error(`tapnet: truncated NAND at ${p - 1}`);
+      gates.push({ op, w: [u24be(b, p), u24be(b, p + 3)] });
+      p += 6;
+    } else if (op === OP.LATCH) {
+      if (p + 3 > b.length) throw new Error(`tapnet: truncated LATCH at ${p - 1}`);
+      gates.push({ op, w: [u24be(b, p)] });
+      p += 3;
+    } else if (op === OP.REF) {
+      hasRef = true;
+      if (p + 30 > b.length) throw new Error(`tapnet: truncated REF at ${p - 1}`);
+      const nIns = b[p + 28], nOuts = b[p + 29];
+      const recLen = 30 + 3 * nIns;
+      if (p + recLen > b.length) throw new Error(`tapnet: truncated REF inputs at ${p - 1}`);
+      const ins = [];
+      for (let k = 0; k < nIns; k++) ins.push(u24be(b, p + 30 + 3 * k));
+      const hex = (o, n) => Array.from(b.slice(p + o, p + o + n)).map(x => x.toString(16).padStart(2, "0")).join("");
+      gates.push({ op, w: ins, ref: { cpu: "0x" + hex(0, 20), id: hex(20, 8), nIns, nOuts } });
+      p += recLen;
+    } else {
+      throw new Error(`tapnet: unknown opcode 0x${op.toString(16).padStart(2, "0")} at ${p - 1}`);
+    }
+  }
+
+  const c = { nIn, nOut, gates, hasRef };
+  index(c);
+  return c;
+}
+
+/** Assign each gate its output signal and check every reference. Mutates and returns c. */
+function index(c) {
+  let nSignals = 2 + c.nIn;
+  for (const g of c.gates) nSignals += g.op === OP.REF ? g.ref.nOuts : 1;
+  if (nSignals > MAX_SIGNALS) throw new Error("tapnet: more than 2^24 signals");
+  if (nSignals - 2 - c.nIn < c.nOut) throw new Error("tapnet: too few gates for the declared outputs");
+
+  let firstOut = 2 + c.nIn;
+  for (const g of c.gates) {
+    g.firstOut = firstOut;
+    firstOut += g.op === OP.REF ? g.ref.nOuts : 1;
+    // LATCH may look forward; NAND and REF may not.
+    const limit = g.op === OP.LATCH ? nSignals : g.firstOut;
+    for (const s of g.w) {
+      if (s >= limit) throw new Error(`tapnet: gate referencing signal ${s}, which does not exist yet (output starts at ${g.firstOut})`);
+    }
+  }
+
+  // Signal id of the first gate. Everything below it is a constant or an input.
+  // Anything rendering or drawing a circuit needs this, so the engine owns it.
+  c.base = 2 + c.nIn;
+  c.nSignals = nSignals;
+  c.nNand = c.gates.filter(g => g.op === OP.NAND).length;
+  c.nLatch = c.gates.filter(g => g.op === OP.LATCH).length;
+  c.nState = c.nLatch;
+  c.outStart = nSignals - c.nOut;
+  return c;
+}
+
+/** The full .tapnet file: 16-byte header followed by the record stream. */
+function encode(c) {
+  const body = encodeBody(c);
+  const b = new Uint8Array(16 + body.length);
+  b.set(MAGIC, 0);
+  const put32 = (p, v) => { b[p] = (v >>> 24) & 255; b[p + 1] = (v >>> 16) & 255; b[p + 2] = (v >>> 8) & 255; b[p + 3] = v & 255; };
+  put32(8, c.nIn); put32(12, c.nOut);
+  b.set(body, 16);
+  return b;
+}
+
+/** Just the records — this is what goes on chain. */
+function encodeBody(c) {
+  index(c);
+  let len = 0;
+  for (const g of c.gates) {
+    len += g.op === OP.NAND ? 7 : g.op === OP.LATCH ? 4 : 30 + 3 * g.ref.nIns;
+  }
+  const b = new Uint8Array(len);
+  const put24 = (p, v) => { b[p] = (v >>> 16) & 255; b[p + 1] = (v >>> 8) & 255; b[p + 2] = v & 255; };
+
+  let p = 0;
+  for (const g of c.gates) {
+    b[p++] = g.op;
+    if (g.op === OP.NAND) { put24(p, g.w[0]); put24(p + 3, g.w[1]); p += 6; }
+    else if (g.op === OP.LATCH) { put24(p, g.w[0]); p += 3; }
+    else {
+      const cpu = g.ref.cpu.replace(/^0x/, "");
+      for (let i = 0; i < 20; i++) b[p + i] = parseInt(cpu.slice(i * 2, i * 2 + 2), 16);
+      for (let i = 0; i < 8; i++) b[p + 20 + i] = parseInt(g.ref.id.slice(i * 2, i * 2 + 2), 16);
+      b[p + 28] = g.ref.nIns; b[p + 29] = g.ref.nOuts;
+      for (let k = 0; k < g.ref.nIns; k++) put24(p + 30 + 3 * k, g.w[k]);
+      p += 30 + 3 * g.ref.nIns;
+    }
+  }
+  return b;
+}
+
+/**
+ * A circuit as readable lines, one per gate.
+ *
+ * This lived in the page until it silently broke: it depended on a field the
+ * decoder used to set, and when the page switched to this engine every operand
+ * rendered as "step NaN". Keeping it here means the audit can check it.
+ */
+function netlistLines(c, names) {
+  index(c);
+  const nameOf = s => {
+    if (s < 2) return String(s);                       // constants
+    if (s < c.base) return names && names[s - 2] !== undefined ? names[s - 2] : "input " + (s - 2);
+    return "step " + (s - c.base);
+  };
+  return c.gates.map((g, i) => {
+    const op = g.op === OP.NAND ? "NAND" : g.op === OP.LATCH ? "LATCH" : "REF";
+    return `step ${i} = ${op}(${g.w.map(nameOf).join(", ")})`;
+  });
+}
+
+/* ---- builder: write circuits without hand-counting signal numbers ---- */
+class Builder {
+  constructor(nIn) { this.nIn = nIn; this.gates = []; this.ZERO = 0; this.ONE = 1; }
+  input(i) {
+    if (i < 0 || i >= this.nIn) throw new Error(`input ${i} out of range`);
+    return 2 + i;
+  }
+  nand(a, b) { this.gates.push({ op: OP.NAND, w: [a, b] }); return 2 + this.nIn + this.gates.length - 1; }
+  latch(d) { this.gates.push({ op: OP.LATCH, w: [d] }); return 2 + this.nIn + this.gates.length - 1; }
+  not(a) { return this.nand(a, a); }
+  and(a, b) { return this.not(this.nand(a, b)); }
+  or(a, b) { return this.nand(this.not(a), this.not(b)); }
+  xor(a, b) { const n = this.nand(a, b); return this.nand(this.nand(a, n), this.nand(b, n)); }
+  /**
+   * Outputs must be the LAST nOut signals, in order. A buffer is two NANDs
+   * (NAND(s,s) inverts), so emit every inverter first and every second stage
+   * after — interleaving them would leave earlier outputs stranded mid-netlist.
+   */
+  build(outs) {
+    const inv = outs.map(s => this.not(s));
+    for (const s of inv) this.not(s);
+    return index({ nIn: this.nIn, nOut: outs.length, gates: this.gates, hasRef: false });
+  }
+}
+
+/* ===== sim.mjs ===== */
+// Evaluation of a tapnet circuit, matching the on-chain semantics exactly.
+
+/**
+ * One clock beat. `inputs` is an array of nIn bits, LSB-first (bit i = input i).
+ * `state` holds one bit per LATCH, in record order, and starts all zero.
+ * Returns the full signal array, the next state, and the output bits.
+ */
+function simulate(c, state, inputs) {
+  if (c.hasRef) throw new Error("sim: REF (sub-circuit reference) is not supported");
+  if (inputs.length !== c.nIn) throw new Error(`sim: expected ${c.nIn} input bits, got ${inputs.length}`);
+  if (state.length !== c.nState) throw new Error(`sim: expected ${c.nState} state bits, got ${state.length}`);
+
+  const a = new Uint8Array(c.nSignals);
+  a[0] = 0; a[1] = 1;
+  for (let i = 0; i < c.nIn; i++) a[2 + i] = inputs[i] ? 1 : 0;
+
+  let li = 0;
+  for (const g of c.gates) {
+    // A LATCH presents the state as it was at the start of the beat, which is
+    // what lets it reference signals produced later in the netlist.
+    a[g.firstOut] = g.op === OP.NAND ? 1 - (a[g.w[0]] & a[g.w[1]]) : state[li++];
+  }
+
+  const next = [];
+  for (const g of c.gates) if (g.op === OP.LATCH) next.push(a[g.w[0]]);
+
+  return { signals: a, nextState: next, outputs: Array.from(a.slice(c.outStart)) };
+}
+
+/** Combinational evaluation: no state, one beat. */
+function evaluate(c, inputs) {
+  if (c.nState !== 0) throw new Error("sim: circuit has latches; use simulate()");
+  return simulate(c, [], inputs).outputs;
+}
+
+const bitsOf = (n, width) => Array.from({ length: width }, (_, i) => (n >> i) & 1);
+
+/** Pack bits LSB-first into bytes, the way the processor's eval() expects them. */
+function packBits(bits) {
+  const out = new Uint8Array(Math.ceil(bits.length / 8));
+  bits.forEach((b, i) => { if (b) out[i >> 3] |= 1 << (i & 7); });
+  return out;
+}
+
+function unpackBits(bytes, count) {
+  const out = [];
+  for (let i = 0; i < count; i++) out.push((bytes[i >> 3] >> (i & 7)) & 1);
+  return out;
+}
+
+/** Full truth table of a combinational circuit. Refuses anything too large to enumerate. */
+function truthTable(c, maxBits = 22) {
+  if (c.nIn > maxBits) throw new Error(`sim: ${c.nIn} inputs is too many to enumerate (limit ${maxBits})`);
+  const rows = 1 << c.nIn;
+  const table = new Array(rows);
+  for (let n = 0; n < rows; n++) table[n] = evaluate(c, bitsOf(n, c.nIn));
+  return table;
+}
+
+/* ===== cost.mjs ===== */
+// The protocol's own cost metric, from tapeout.net/pod:
+//
+//   Area     A = g + lambda*s      lambda = 6   (a LATCH occupies six NAND areas)
+//   Cost     C = A * max(d,1)^beta beta   = 3   (depth is cubic)
+//   Quality  q = clamp(C_ref / C, 1/Q, Q)  Q    = 4
+//
+// Depth is cubic and area only linear, so shaving one level off the critical
+// path is worth far more than removing a handful of gates. Every search in this
+// project optimises C, never gate count alone.
+//
+// One honest ambiguity: the published text reads "g = recursive component
+// count; s = recursive LATCH count", which leaves open whether g already counts
+// latches (making a latch cost 1+6=7) or excludes them (cost 6). We take the
+// second reading, so lambda is exactly the stated area ratio. It makes no
+// difference to purely combinational policies, where s = 0. Resolve it against
+// the PodLens contract on BNB before relying on it for a sequential design.
+
+const LAMBDA = 6, BETA = 3, Q = 4;
+
+/** Depth of every signal. Inputs and constants are 0; a LATCH output resets to 0,
+ *  which is what cuts sequential feedback paths. */
+function depths(c) {
+  const producer = new Int32Array(c.nSignals).fill(-1);
+  c.gates.forEach((g, gi) => {
+    const n = g.op === OP.REF ? g.ref.nOuts : 1;
+    for (let k = 0; k < n; k++) producer[g.firstOut + k] = gi;
+  });
+
+  const d = new Int32Array(c.nSignals);
+  for (let s = 0; s < c.nSignals; s++) {
+    const gi = producer[s];
+    if (gi < 0) continue;
+    const g = c.gates[gi];
+    if (g.op === OP.LATCH) { d[s] = 0; continue; }
+    let m = 0;
+    for (const inp of g.w) if (d[inp] + 1 > m) m = d[inp] + 1;
+    d[s] = m;
+  }
+  return d;
+}
+
+const criticalDepth = c => { const d = depths(c); let m = 0; for (const x of d) if (x > m) m = x; return m; };
+const area = c => c.nNand + LAMBDA * c.nLatch;
+
+function cost(c) {
+  const d = criticalDepth(c);
+  return area(c) * Math.pow(Math.max(d, 1), BETA);
+}
+
+const quality = (C, Cref) => Math.min(Q, Math.max(1 / Q, Cref / C));
+
+function report(c) {
+  const d = criticalDepth(c);
+  return { nand: c.nNand, latch: c.nLatch, area: area(c), depth: d, cost: cost(c), signals: c.nSignals };
+}
+
+/* ===== verify.mjs ===== */
+// Exhaustive verification.
+//
+// A policy over k boolean features has only 2^k possible inputs. For the sizes
+// this agent works at that is small enough to check EVERY one, so a circuit is
+// never claimed correct — it is proven, over the whole input space, and the
+// count of inputs checked is reported alongside the result.
+
+/** Check a circuit against a reference function over all 2^nIn inputs.
+ *  `fn(bits) -> array of output bits`. Stops at `maxCounterexamples`. */
+function proveEquivalent(c, fn, { maxBits = 22, maxCounterexamples = 8 } = {}) {
+  if (c.nIn > maxBits) throw new Error(`verify: ${c.nIn} inputs exceeds the exhaustive limit of ${maxBits}`);
+  const total = 1 << c.nIn;
+  const counterexamples = [];
+
+  for (let n = 0; n < total; n++) {
+    const bits = bitsOf(n, c.nIn);
+    const got = evaluate(c, bits);
+    const want = fn(bits);
+    if (want.length !== got.length) throw new Error(`verify: reference returned ${want.length} outputs, circuit has ${got.length}`);
+    for (let i = 0; i < got.length; i++) {
+      if ((got[i] | 0) !== (want[i] ? 1 : 0)) {
+        if (counterexamples.length < maxCounterexamples) counterexamples.push({ input: n, bits, got, want });
+        break;
+      }
+    }
+  }
+
+  return { ok: counterexamples.length === 0, checked: total, total, counterexamples };
+}
+
+/** Prove two circuits compute the same function. Used to confirm an optimisation
+ *  preserved behaviour before anything is taped out. */
+function proveSame(a, b, opts = {}) {
+  if (a.nIn !== b.nIn || a.nOut !== b.nOut) {
+    return { ok: false, checked: 0, total: 0, counterexamples: [{ reason: `shape differs: ${a.nIn}x${a.nOut} vs ${b.nIn}x${b.nOut}` }] };
+  }
+  return proveEquivalent(a, bits => evaluate(b, bits), opts);
+}
+
+/* ===== boolean.mjs ===== */
+// Truth tables and two-level covers.
+//
+// Finding a minimal sum-of-products exactly (Quine-McCluskey plus Petrick) blows
+// up fast. We use Espresso's idea instead: take an uncovered minterm, expand it
+// greedily into a prime implicant, repeat. Expansion order is randomised, so
+// different seeds give genuinely different covers — which is what gives the
+// search something to explore rather than one deterministic answer.
+
+/** Build a truth table (Uint8Array of 2^nIn entries) from a predicate on bits. */
+function tableFrom(nIn, fn) {
+  const t = new Uint8Array(1 << nIn);
+  for (let n = 0; n < t.length; n++) {
+    const bits = [];
+    for (let i = 0; i < nIn; i++) bits.push((n >> i) & 1);
+    t[n] = fn(bits, n) ? 1 : 0;
+  }
+  return t;
+}
+
+const complement = t => t.map(v => (v ? 0 : 1));
+const onsetOf = t => { const m = []; for (let i = 0; i < t.length; i++) if (t[i]) m.push(i); return m; };
+
+/**
+ * A cube is { bits, mask }: mask bit set means "this variable is don't-care".
+ * A minterm m is covered when (m & ~mask) === (bits & ~mask).
+ */
+const covers = (cube, m) => ((m ^ cube.bits) & ~cube.mask) === 0;
+
+function isImplicant(cube, table, nIn) {
+  const free = [];
+  for (let i = 0; i < nIn; i++) if (cube.mask & (1 << i)) free.push(i);
+  if (free.length > 20) return false; // refuse to enumerate something absurd
+  const total = 1 << free.length;
+  for (let k = 0; k < total; k++) {
+    let m = cube.bits & ~cube.mask;
+    for (let j = 0; j < free.length; j++) if (k & (1 << j)) m |= 1 << free[j];
+    if (!table[m]) return false;
+  }
+  return true;
+}
+
+/** Grow one minterm into a prime implicant, trying variables in the given order. */
+function expand(m, table, nIn, order) {
+  const cube = { bits: m, mask: 0 };
+  for (const i of order) {
+    const grown = { bits: cube.bits, mask: cube.mask | (1 << i) };
+    if (isImplicant(grown, table, nIn)) cube.mask = grown.mask;
+  }
+  return cube;
+}
+
+/**
+ * Cover the onset with prime implicants. `rand` drives both the order minterms
+ * are attacked in and the direction each expands, so the result varies by seed.
+ */
+function cover(table, nIn, rand = Math.random) {
+  const onset = onsetOf(table);
+  if (onset.length === 0) return { cubes: [], constant: 0 };
+  if (onset.length === table.length) return { cubes: [], constant: 1 };
+
+  const remaining = new Set(onset);
+  const cubes = [];
+
+  while (remaining.size) {
+    // pick an uncovered minterm
+    const pool = Array.from(remaining);
+    const m = pool[Math.floor(rand() * pool.length)];
+
+    const order = Array.from({ length: nIn }, (_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+
+    const c = expand(m, table, nIn, order);
+    cubes.push(c);
+    for (const x of Array.from(remaining)) if (covers(c, x)) remaining.delete(x);
+  }
+
+  // Expansion can leave a cube whose work is already done by the others.
+  // Drop it only when the rest still cover the whole onset.
+  const result = cubes.slice();
+  for (let i = result.length - 1; i >= 0; i--) {
+    const without = result.filter((_, j) => j !== i);
+    if (without.length && onset.every(m => without.some(c => covers(c, m)))) result.splice(i, 1);
+  }
+
+  return { cubes: result, constant: null };
+}
+
+/** Literals of a cube: [variable index, polarity]. */
+function literalsOf(cube, nIn) {
+  const lits = [];
+  for (let i = 0; i < nIn; i++) {
+    if (cube.mask & (1 << i)) continue;
+    lits.push([i, (cube.bits >> i) & 1]);
+  }
+  return lits;
+}
+
+/* ===== ir.mjs ===== */
+// Circuit IR: a hash-consed NAND graph that rewrites itself as it is built,
+// plus the emitter that turns it into a tapnet circuit.
+//
+// Everything is built from one primitive, nand(a,b). Identical sub-expressions
+// collapse to the same node automatically, so logic shared between outputs is
+// shared in the netlist without a separate common-subexpression pass.
+
+class IR {
+  /** `balanced` combines operands shallowest-first (Huffman style) instead of
+   *  splitting a list down the middle. When operands arrive at different depths
+   *  — which they always do — it shortens the critical path for free. */
+  constructor(nIn, { balanced = false } = {}) {
+    this.nIn = nIn;
+    this.base = 2 + nIn;      // signal id of the first gate
+    this.nodes = [];          // each { a, b }
+    this.memo = new Map();
+    this.balanced = balanced;
+    this.depth = [];          // depth of each node, kept in step with nodes
+  }
+
+  /** Depth of a signal: constants and inputs sit at 0. */
+  depthOf(id) { return id < this.base ? 0 : this.depth[id - this.base]; }
+
+  get ZERO() { return 0; }
+  get ONE() { return 1; }
+  input(i) {
+    if (i < 0 || i >= this.nIn) throw new Error(`ir: input ${i} out of range`);
+    return 2 + i;
+  }
+  nodeOf(id) { return id >= this.base ? this.nodes[id - this.base] : null; }
+  isNot(id) { const n = this.nodeOf(id); return n && n.a === n.b ? n.a : null; }
+
+  /** The only constructor. Folds constants and cancels double negation on the way in. */
+  nand(a, b) {
+    if (a > b) { const t = a; a = b; b = t; }
+
+    if (a === 0) return 1;                 // nand(0, x) = 1
+    if (a === 1 && b === 1) return 0;      // nand(1, 1) = 0
+    if (a === 1) return this.not(b);       // nand(1, x) = not x
+
+    // nand(x, not x) = 1
+    if (this.isNot(b) === a || this.isNot(a) === b) return 1;
+
+    // not(not x) = x
+    if (a === b) {
+      const inner = this.isNot(a);
+      if (inner !== null) return inner;
+    }
+
+    const key = a + "," + b;
+    const hit = this.memo.get(key);
+    if (hit !== undefined) return hit;
+
+    const id = this.base + this.nodes.length;
+    this.nodes.push({ a, b });
+    this.depth.push(Math.max(this.depthOf(a), this.depthOf(b)) + 1);
+    this.memo.set(key, id);
+    return id;
+  }
+
+  not(a) { return this.nand(a, a); }
+  and(a, b) { return this.not(this.nand(a, b)); }
+  or(a, b) { return this.nand(this.not(a), this.not(b)); }
+  xor(a, b) { const n = this.nand(a, b); return this.nand(this.nand(a, n), this.nand(b, n)); }
+
+  /** Reduce a list to one signal with `op`, combining the two shallowest first.
+   *  Depth is cubic in the cost metric, so how a wide term is folded matters. */
+  reduce(list, op) {
+    const pool = list.slice();
+    while (pool.length > 1) {
+      pool.sort((x, y) => this.depthOf(x) - this.depthOf(y));
+      pool.push(op(pool.shift(), pool.shift()));
+    }
+    return pool[0];
+  }
+
+  /** NAND of many inputs = not(and of all). The final NAND is kept as a NAND so
+   *  the inverter a naive AND-then-invert mapping would add disappears. */
+  nandN(list) {
+    if (list.length === 0) return 0;
+    if (list.length === 1) return this.not(list[0]);
+    if (list.length === 2) return this.nand(list[0], list[1]);
+    if (this.balanced) {
+      const pool = list.slice();
+      while (pool.length > 2) {
+        pool.sort((x, y) => this.depthOf(x) - this.depthOf(y));
+        pool.push(this.and(pool.shift(), pool.shift()));
+      }
+      return this.nand(pool[0], pool[1]);
+    }
+    const mid = list.length >> 1;
+    return this.nand(this.andN(list.slice(0, mid)), this.andN(list.slice(mid)));
+  }
+
+  andN(list) {
+    if (list.length === 0) return 1;
+    if (list.length === 1) return list[0];
+    if (list.length === 2) return this.and(list[0], list[1]);
+    if (this.balanced) return this.reduce(list, (a, b) => this.and(a, b));
+    const mid = list.length >> 1;
+    return this.and(this.andN(list.slice(0, mid)), this.andN(list.slice(mid)));
+  }
+
+  orN(list) {
+    if (list.length === 0) return 0;
+    if (list.length === 1) return list[0];
+    return this.not(this.andN(list.map(x => this.not(x))));
+  }
+
+  /** 2-to-1 multiplexer: s ? b : a. Three NANDs, two levels. */
+  mux(s, a, b) { return this.nand(this.nand(this.not(s), a), this.nand(s, b)); }
+
+  /**
+   * Emit a tapnet circuit computing `outs`.
+   *
+   * The format requires the outputs to be the LAST nOut signals, in order. A node
+   * can only take one of those slots if nothing else consumes it and it appears
+   * once; anything else needs a buffer, which is two NANDs because NAND(s,s)
+   * inverts. Both buffer stages are kept apart — every first stage before every
+   * second — or earlier outputs get stranded mid-netlist.
+   */
+  emit(outs) {
+    const reach = new Set();
+    const stack = [...outs];
+    while (stack.length) {
+      const s = stack.pop();
+      if (s < this.base || reach.has(s)) continue;
+      reach.add(s);
+      const n = this.nodeOf(s);
+      stack.push(n.a, n.b);
+    }
+
+    const consumers = new Map();
+    for (const s of reach) {
+      const n = this.nodeOf(s);
+      for (const x of [n.a, n.b]) if (x >= this.base) consumers.set(x, (consumers.get(x) || 0) + 1);
+    }
+    const outCount = new Map();
+    for (const s of outs) outCount.set(s, (outCount.get(s) || 0) + 1);
+
+    // Which outputs can occupy a final slot directly, with no buffer.
+    const held = new Map();
+    outs.forEach((s, i) => {
+      if (s >= this.base && !consumers.get(s) && outCount.get(s) === 1) held.set(s, i);
+    });
+
+    // Topological order of everything that must exist before the final slots.
+    const order = [];
+    const mark = new Set();
+    const visit = root => {
+      const todo = [[root, false]];
+      while (todo.length) {
+        const [s, done] = todo.pop();
+        if (s < this.base) continue;
+        if (done) { if (!mark.has(s)) { mark.add(s); order.push(s); } continue; }
+        if (mark.has(s)) continue;
+        const n = this.nodeOf(s);
+        todo.push([s, true], [n.a, false], [n.b, false]);
+      }
+    };
+    for (const s of reach) if (!held.has(s)) visit(s);
+
+    const gates = [];
+    const map = new Map();
+    const sig = s => (s < this.base ? s : map.get(s));
+    const push = (a, b) => { gates.push({ op: OP.NAND, w: [a, b] }); return this.base + gates.length - 1; };
+
+    for (const s of order) {
+      if (held.has(s)) continue;
+      const n = this.nodeOf(s);
+      map.set(s, push(sig(n.a), sig(n.b)));
+    }
+
+    // Stage one of every buffer, before any final slot is written.
+    const firstStage = new Map();
+    outs.forEach((s, i) => {
+      if (held.get(s) === i) return;
+      const m = sig(s);
+      firstStage.set(i, push(m, m));
+    });
+
+    // The final nOut gates, one per output, in order.
+    outs.forEach((s, i) => {
+      if (held.get(s) === i) {
+        const n = this.nodeOf(s);
+        map.set(s, push(sig(n.a), sig(n.b)));
+      } else {
+        const inv = firstStage.get(i);
+        push(inv, inv);
+      }
+    });
+
+    return index({ nIn: this.nIn, nOut: outs.length, gates, hasRef: false });
+  }
+}
+
+/** Deterministic PRNG, so a promising search can be replayed exactly. */
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ===== synth.mjs ===== */
+// Synthesis strategies: different shapes of circuit for the same function.
+//
+// They exist to disagree. Two-level SOP is wide and shallow; Shannon
+// decomposition is narrow and deep. Because cost is area times depth CUBED, the
+// shallow one usually wins by a wide margin — but not always, and the search
+// finds out rather than assuming.
+
+
+/** Pack a truth table into a compact string key. Sixteen bits per character,
+ *  and no Buffer: this module has to run unchanged in the browser, because the
+ *  UI is served from DeWEB with no server behind it. */
+function tableKey(tbl) {
+  let s = "";
+  for (let i = 0; i < tbl.length; i += 16) {
+    let v = 0;
+    for (let j = 0; j < 16 && i + j < tbl.length; j++) if (tbl[i + j]) v |= 1 << j;
+    s += String.fromCharCode(v);
+  }
+  return s;
+}
+
+/** Literal signal, with inverters shared through hash-consing. */
+const lit = (ir, [v, pol]) => (pol ? ir.input(v) : ir.not(ir.input(v)));
+
+/**
+ * Two-level NAND-NAND, the classic SOP mapping.
+ *
+ * nandN(lits) gives NOT(product) directly, and nandN over those gives
+ * NOT(AND of NOT products) = OR of products = f. The inverters that a naive
+ * AND-then-OR mapping would need all cancel out.
+ */
+function sop(ir, table, nIn, rand) {
+  const { cubes, constant } = cover(table, nIn, rand);
+  if (constant === 0) return ir.ZERO;
+  if (constant === 1) return ir.ONE;
+  const terms = cubes.map(c => {
+    const lits = literalsOf(c, nIn).map(l => lit(ir, l));
+    return lits.length === 0 ? ir.ONE : ir.nandN(lits);
+  });
+  return ir.nandN(terms);
+}
+
+/** Cover the complement instead, then invert. Much cheaper when f is mostly true. */
+function sopComplement(ir, table, nIn, rand) {
+  return ir.not(sop(ir, complement(table), nIn, rand));
+}
+
+/**
+ * Shannon decomposition, memoised on the sub-function. Equivalent to building a
+ * BDD and mapping each node to a multiplexer; shares aggressively but the
+ * critical path grows with the number of variables.
+ */
+function shannon(ir, table, nIn, order) {
+  const memo = new Map();
+
+  const rec = (tbl, depth) => {
+    const key = depth + ":" + tableKey(tbl);
+    const hit = memo.get(key);
+    if (hit !== undefined) return hit;
+
+    let all0 = true, all1 = true;
+    for (const v of tbl) { if (v) all0 = false; else all1 = false; }
+    if (all0) return ir.ZERO;
+    if (all1) return ir.ONE;
+
+    // reindex() put order[depth] in the top bit at this level, so the two
+    // cofactors are simply the lower and upper halves of the table.
+    const half = tbl.length >> 1;
+    const a = rec(tbl.subarray(0, half), depth + 1);
+    const b = rec(tbl.subarray(half), depth + 1);
+    const out = a === b ? a : ir.mux(ir.input(order[depth]), a, b);
+    memo.set(key, out);
+    return out;
+  };
+
+  // rec() indexes cofactors positionally, so it needs variables in a fixed order.
+  return rec(reindex(table, nIn, order), 0);
+}
+
+/** Re-pack a truth table so that `order[0]` is the most significant variable. */
+function reindex(table, nIn, order) {
+  const out = new Uint8Array(table.length);
+  for (let n = 0; n < table.length; n++) {
+    let m = 0;
+    for (let k = 0; k < nIn; k++) if ((n >> (nIn - 1 - k)) & 1) m |= 1 << order[k];
+    out[n] = table[m];
+  }
+  return out;
+}
+
+const SHAPES = ["sop", "sop-complement", "shannon"];
+// Each shape is tried both ways of folding wide terms; the balanced fold is
+// usually but not always better, so the search decides per function.
+const STRATEGIES = SHAPES.flatMap(s => [s, s + "+balanced"]);
+
+function synthesize(name, tables, nIn, rand, order) {
+  const balanced = name.endsWith("+balanced");
+  const strategy = balanced ? name.slice(0, -"+balanced".length) : name;
+  const ir = new IR(nIn, { balanced });
+  const outs = tables.map(t => {
+    if (strategy === "sop") return sop(ir, t, nIn, rand);
+    if (strategy === "sop-complement") return sopComplement(ir, t, nIn, rand);
+    return shannon(ir, t, nIn, order);
+  });
+  return { ir, outs };
+}
+
+/* ===== search.mjs ===== */
+// The search. Given what a policy should compute, find the cheapest circuit
+// that provably computes it.
+//
+// Cost is C = (g + 6s) * max(d,1)^3, so this is not a gate-count contest:
+// a wide shallow circuit beats a compact deep one most of the time. Candidates
+// come from several strategies and several random seeds, and nothing is kept
+// unless it has been proven equivalent over the entire input space first.
+
+
+
+
+/**
+ * @param tables  one truth table per output
+ * @param nIn     number of boolean inputs
+ * @returns { best, history, rejected }  best = { circuit, cost, strategy, seed }
+ */
+function search(tables, nIn, opts = {}) {
+  let last = null;
+  for (const step of searchIter(tables, nIn, opts)) last = step;
+  if (!last) throw new Error("search: no candidate passed verification");
+  return last.result;
+}
+
+/**
+ * The same search, one candidate at a time.
+ *
+ * The browser drives this from an animation frame so a visitor can watch their
+ * own circuit being designed instead of staring at a spinner. Node consumes it
+ * in a loop. One implementation, so what the page shows is what the tests run.
+ */
+function* searchIter(tables, nIn, { iterations = 60, seed = 1, onStep } = {}) {
+  const rand = rng(seed);
+  const history = [];
+  let best = null, rejected = 0;
+
+  // Strategies are arms of a bandit. Round-robin spends the same budget on a
+  // shape that cannot work for this function as on the one that can, and adding
+  // strategies then makes the search worse. Instead: try each once, then spend
+  // the remaining budget where the returns are, keeping an exploration term so
+  // a slow starter can still come back.
+  const arms = STRATEGIES.map(name => ({ name, pulls: 0, reward: 0, best: Infinity }));
+
+  for (let i = 0; i < iterations; i++) {
+    let arm;
+    if (i < arms.length) {
+      arm = arms[i];
+    } else {
+      let bestScore = -Infinity;
+      for (const a of arms) {
+        const mean = a.pulls ? a.reward / a.pulls : 0;
+        const score = mean + Math.sqrt((2 * Math.log(i + 1)) / Math.max(a.pulls, 1));
+        if (score > bestScore) { bestScore = score; arm = a; }
+      }
+    }
+    const strategy = arm.name;
+
+    // A fresh variable order each round; Shannon is very sensitive to it.
+    const order = Array.from({ length: nIn }, (_, k) => k);
+    if (i >= STRATEGIES.length) {
+      for (let k = order.length - 1; k > 0; k--) {
+        const j = Math.floor(rand() * (k + 1));
+        [order[k], order[j]] = [order[j], order[k]];
+      }
+    }
+
+    let circuit;
+    try {
+      const { ir, outs } = synthesize(strategy, tables, nIn, rand, order);
+      circuit = ir.emit(outs);
+    } catch {
+      rejected++; arm.pulls++;
+      continue;
+    }
+
+    // Never trust a candidate: check it against the truth tables, every input.
+    if (!matches(circuit, tables, nIn)) { rejected++; arm.pulls++; continue; }
+
+    const C = cost(circuit);
+    if (!best || C < best.cost) {
+      best = { circuit, cost: C, strategy, seed, iteration: i, ...report(circuit) };
+    }
+
+    // Reward in [0,1]: how close this candidate came to the best seen so far.
+    arm.pulls++;
+    arm.best = Math.min(arm.best, C);
+    arm.reward += Math.min(1, best.cost / C);
+
+    const r = report(circuit);
+    const entry = { iteration: i, strategy, cost: C, best: best.cost, nand: r.nand, depth: r.depth, area: r.area };
+    history.push(entry);
+    if (onStep) onStep(entry);
+    yield { step: entry, result: { best, history, rejected, arms } };
+  }
+}
+
+/** Exhaustive check of a circuit against the truth tables it was built from. */
+function matches(circuit, tables, nIn) {
+  if (circuit.nIn !== nIn || circuit.nOut !== tables.length) return false;
+  const rows = 1 << nIn;
+  for (let n = 0; n < rows; n++) {
+    const got = evaluate(circuit, bitsOf(n, nIn));
+    for (let o = 0; o < tables.length; o++) if (got[o] !== tables[o][n]) return false;
+  }
+  return true;
+}
+
+/* ===== evidence.mjs ===== */
+// What the agent has actually seen.
+//
+// One observation is: these features came in, and this turned out to be the
+// right answer. The decision the live circuit made is not stored — it is
+// recomputed by running the circuit, so evidence stays true regardless of which
+// generation is live when you read it back.
+
+class EvidenceStore {
+  constructor(nIn) {
+    this.nIn = nIn;
+    this.rows = [];                 // { input, label, t }
+    this.byInput = new Map();       // input -> { n, ones }
+  }
+
+  add(input, label, t = Date.now()) {
+    this.rows.push({ input, label, t });
+    const s = this.byInput.get(input) || { n: 0, ones: 0 };
+    s.n++; if (label) s.ones++;
+    this.byInput.set(input, s);
+    return this;
+  }
+
+  get size() { return this.rows.length; }
+
+  /** Observations for one input pattern, and how consistent they are. */
+  at(input) {
+    const s = this.byInput.get(input);
+    if (!s) return null;
+    const majority = s.ones * 2 >= s.n ? 1 : 0;
+    const agreement = Math.max(s.ones, s.n - s.ones) / s.n;
+    return { ...s, majority, agreement };
+  }
+
+  /**
+   * Score a circuit against a set of rows.
+   *
+   * `misses` are the dangerous direction — the circuit allowed something that
+   * should have been blocked. `falseBlocks` are the expensive direction. They
+   * are counted separately because they are not interchangeable to a user.
+   */
+  score(circuit, rows = this.rows) {
+    let correct = 0, misses = 0, falseBlocks = 0, negatives = 0, total = 0;
+    for (const r of rows) {
+      const w = r.w === undefined ? 1 : r.w;   // evidence may arrive already counted up
+      total += w;
+      if (r.label === 0) negatives += w;
+      const got = evaluate(circuit, bitsOf(r.input, this.nIn))[0];
+      if (got === r.label) correct += w;
+      else if (got === 1) misses += w;   // allowed, should have blocked
+      else falseBlocks += w;             // blocked, should have allowed
+    }
+    const n = total || 1;
+    return {
+      n: total, correct, misses, falseBlocks,
+      negatives, positives: total - negatives,
+      accuracy: correct / n, missRate: misses / n, falseBlockRate: falseBlocks / n,
+      caught: negatives - misses,
+      recall: negatives ? (negatives - misses) / negatives : 1,
+    };
+  }
+
+  /** Rows the live circuit gets wrong — the raw material for a proposal. */
+  disagreements(circuit) {
+    return this.rows.filter(r => evaluate(circuit, bitsOf(r.input, this.nIn))[0] !== r.label);
+  }
+
+  toJSONL() { return this.rows.map(r => JSON.stringify(r)).join("\n"); }
+
+  static fromJSONL(nIn, text) {
+    const s = new EvidenceStore(nIn);
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      const r = JSON.parse(line);
+      s.add(r.input, r.label, r.t);
+    }
+    return s;
+  }
+}
+
+/* ===== induce.mjs ===== */
+// Turning evidence into a target policy.
+//
+// The naive approach — override the policy at each input pattern seen often
+// enough — cannot work. With 12 features there are 4,096 patterns, traffic is
+// sparse, and most patterns are never seen twice. An agent built that way
+// corrects only what it has literally already met and never learns the rule
+// behind the mistakes.
+//
+// So we induce RULES. Find conjunctions of features that reliably predict the
+// outcome the live policy is getting wrong, in the style of CN2/RIPPER: grow one
+// rule greedily by the literal that most improves precision, keep it if it is
+// both precise and well supported, remove what it explains, repeat.
+//
+// One learned rule corrects up to 2^k input patterns at once — including
+// patterns that have never been observed. That is the difference between
+// memorising and generalising.
+
+const matchesCube = (input, lits) => lits.every(([f, p]) => ((input >> f) & 1) === p);
+
+/* An observation may carry a weight, so the same evidence can arrive either as
+ * individual rows or already counted up. Both give identical rules: precision
+ * and support are sums, and summing ones is the same as counting them. The
+ * browser uses the counted form, which is why the whole dataset fits in 0.8 KB. */
+const wOf = r => (r.w === undefined ? 1 : r.w);
+const sumW = rs => { let t = 0; for (const r of rs) t += wOf(r); return t; };
+
+/**
+ * Learn one conjunction that predicts `target`.
+ *
+ * Precision alone is the wrong objective. The most precise rule available is
+ * usually one the live policy ALREADY implements — the greedy search walked
+ * straight into `unverified & mixer`, a flawless block predictor that corrects
+ * nothing. So a literal only counts if the rule still covers at least
+ * `minHits` of the policy's real mistakes.
+ *
+ * And one greedy run is not enough. Committing to whichever single literal
+ * looks best first made the learner non-monotonic: it found
+ * `inf-approval & low-liq`, then lost it again as more evidence arrived and the
+ * first step went elsewhere. So we grow from several different starting
+ * literals and keep the best finished rule.
+ */
+function learnOneRule(rows, nIn, target, isMistake, { minSupport, minHits, maxLits, beam = 4 }) {
+  const precisionOf = rs => sumW(rs.filter(r => r.label === target)) / (sumW(rs) || 1);
+  const correctsOf = rs => sumW(rs.filter(r => r.label === target && isMistake(r)));
+
+  const grow = seed => {
+    let lits = seed ? [seed] : [];
+    let covered = seed ? rows.filter(r => ((r.input >> seed[0]) & 1) === seed[1]) : rows;
+    let precision = precisionOf(covered);
+
+    while (lits.length < maxLits && precision < 0.95) {
+      let bestLit = null, bestPrec = precision, bestCorrects = -1, bestRows = null;
+      for (let f = 0; f < nIn; f++) {
+        if (lits.some(([g]) => g === f)) continue;
+        for (const p of [0, 1]) {
+          const next = covered.filter(r => ((r.input >> f) & 1) === p);
+          if (sumW(next) < minSupport) continue;
+          const corrects = correctsOf(next);
+          if (corrects < minHits) continue;     // a rule that fixes nothing is not a rule
+          const prec = precisionOf(next);
+          if (prec > bestPrec + 1e-9 || (Math.abs(prec - bestPrec) < 1e-9 && corrects > bestCorrects)) {
+            bestLit = [f, p]; bestPrec = prec; bestCorrects = corrects; bestRows = next;
+          }
+        }
+      }
+      if (!bestLit) break;
+      lits.push(bestLit); covered = bestRows; precision = bestPrec;
+    }
+
+    // Prune. Growth specialises further than the evidence warrants — it found
+    // `mixer & outflow & burst & !dormant` where the real pattern is
+    // `outflow & burst & !dormant`. Drop any literal the rule does not need.
+    let pruned = true;
+    while (pruned && lits.length > 1) {
+      pruned = false;
+      for (let i = 0; i < lits.length; i++) {
+        const cand = lits.filter((_, j) => j !== i);
+        const rs = rows.filter(r => matchesCube(r.input, cand));
+        if (sumW(rs) < minSupport) continue;
+        if (precisionOf(rs) >= 0.9 && correctsOf(rs) >= correctsOf(covered)) {
+          lits = cand; covered = rs; precision = precisionOf(rs); pruned = true;
+          break;
+        }
+      }
+    }
+
+    return { lits, precision, support: sumW(covered),
+             hits: sumW(covered.filter(r => r.label === target)), corrects: correctsOf(covered) };
+  };
+
+  // Seeds: the literals that cover the most mistakes, plus an unseeded run.
+  const seeds = [];
+  for (let f = 0; f < nIn; f++) {
+    for (const p of [0, 1]) {
+      const next = rows.filter(r => ((r.input >> f) & 1) === p);
+      if (sumW(next) < minSupport) continue;
+      const corrects = correctsOf(next);
+      if (corrects >= minHits) seeds.push({ lit: [f, p], corrects });
+    }
+  }
+  seeds.sort((a, b) => b.corrects - a.corrects);
+
+  const candidates = [grow(null), ...seeds.slice(0, beam).map(s => grow(s.lit))]
+    .filter(r => r.lits.length);
+  if (!candidates.length) return { lits: [], precision: 0, support: 0, hits: 0, corrects: 0 };
+
+  candidates.sort((a, b) => (b.corrects - a.corrects) || (b.precision - a.precision));
+  return candidates[0];
+}
+
+/**
+ * Learn rules that correct the live policy.
+ *
+ * Precision is always measured over EVERY observation matching the rule, not
+ * just the ones the policy got wrong. A rule that catches the blocks but also
+ * sweeps up legitimate traffic scores badly, which is what stops the agent
+ * trading misses for false blocks.
+ */
+function induce(live, store, opts = {}) {
+  const {
+    minSupport = 12, minPrecision = 0.85, maxLits = 4, maxRules = 6, minHits = 8,
+  } = opts;
+  const nIn = store.nIn;
+  const rows = store.rows;
+  const rules = [];
+
+  // One pass over the input space; evaluate() is otherwise called per row per rule.
+  const total = 1 << nIn;
+  const liveOut = new Uint8Array(total);
+  for (let i = 0; i < total; i++) liveOut[i] = evaluate(live, bitsOf(i, nIn))[0];
+  const isMistake = r => liveOut[r.input] !== r.label;
+
+  for (const target of [0, 1]) {           // 0 = should block, 1 = should allow
+    let pool = rows;
+    for (let k = 0; k < maxRules; k++) {
+      const wrong = pool.filter(r => r.label === target && liveOut[r.input] !== target);
+      if (sumW(wrong) < minHits) break;
+
+      const rule = learnOneRule(pool, nIn, target, isMistake, { minSupport, minHits, maxLits });
+      if (!rule.lits.length || rule.precision < minPrecision || rule.corrects < minHits) break;
+
+      rules.push({ ...rule, target });
+      const before = pool.length;
+      pool = pool.filter(r => !(matchesCube(r.input, rule.lits) && r.label === target));
+      if (pool.length === before) break;
+    }
+  }
+
+  // Apply the rules across the whole input space, on top of current behaviour.
+  const table = new Uint8Array(total);
+  let changed = 0;
+  for (let input = 0; input < total; input++) {
+    const current = liveOut[input];
+    let v = current;
+    for (const r of rules) if (matchesCube(input, r.lits)) v = r.target;
+    table[input] = v;
+    if (v !== current) changed++;
+  }
+
+  return { table, rules, changed, changes: rules };
+}
+
+function describeRule(rule, names) {
+  const body = rule.lits.map(([f, p]) => (p ? "" : "!") + (names ? names[f] : "f" + f)).join(" & ");
+  return `${body || "(always)"} -> ${rule.target ? "allow" : "block"}`;
+}
+
+/** Observations contradicting the live policy that no rule explains yet. */
+function pending(live, store, opts = {}) {
+  const { rules } = induce(live, store, opts);
+  const nIn = store.nIn;
+  return store.rows.filter(r =>
+    evaluate(live, bitsOf(r.input, nIn))[0] !== r.label &&
+    !rules.some(x => matchesCube(r.input, x.lits))).length;
+}
+
+/* ===== xlayer-features.mjs ===== */
+// Turning real X Layer transactions into the 12 boolean features a circuit sees.
+//
+// Two rules govern everything here.
+//
+// 1. Nothing from the future. Features are computed from the running counters as
+//    they stood BEFORE the transaction, then the counters are updated. A feature
+//    like "this contract has reverted before" is legitimate and deployable; the
+//    same feature computed over the whole file would be leakage and would make
+//    the results meaningless.
+//
+// 2. Nothing from the receipt. Gas used, status and logs only exist after the
+//    transaction runs. The agent decides beforehand, so it never sees them.
+
+const FEATURES = [
+  "to-contract",      //  0  destination has code
+  "value-zero",       //  1  no native value attached
+  "calldata-empty",   //  2  a plain transfer
+  "calldata-big",     //  3  over 256 bytes of calldata
+  "gas-high",         //  4  gas limit over 300k
+  "gas-low",          //  5  gas limit under 50k
+  "sender-new",       //  6  nonce under 5
+  "target-unseen",    //  7  destination never seen before
+  "target-failed",    //  8  destination has reverted at least once
+  "target-flaky",     //  9  destination's prior revert rate over 10%
+  "sender-failed",    // 10  sender has reverted at least once
+  "selector-flaky",   // 11  this function selector's prior revert rate over 10%
+];
+
+const N_FEATURES = FEATURES.length;
+
+/**
+ * Stream rows in chain order into { input, label, row } observations.
+ * label: 1 = allow (the transaction succeeded), 0 = block (it reverted).
+ */
+function extract(rows, { minHistory = 5, flakyRate = 0.10 } = {}) {
+  const target = new Map();   // address -> { n, bad }
+  const sender = new Map();   // address -> { n, bad }
+  const selector = new Map(); // 4-byte -> { n, bad }
+
+  const out = [];
+  for (const r of rows) {
+    const t = target.get(r.to) || { n: 0, bad: 0 };
+    const s = sender.get(r.from) || { n: 0, bad: 0 };
+    const f = selector.get(r.sel) || { n: 0, bad: 0 };
+
+    // --- everything below is state BEFORE this transaction ---
+    const bits = [
+      r.code === 1,
+      !r.value || r.value === "0x0",
+      r.inputLen === 0,
+      r.inputLen > 256,
+      r.gas > 300000,
+      r.gas < 50000,
+      r.nonce < 5,
+      t.n === 0,
+      t.bad > 0,
+      t.n >= minHistory && t.bad / t.n > flakyRate,
+      s.bad > 0,
+      r.sel !== "" && f.n >= minHistory && f.bad / f.n > flakyRate,
+    ];
+
+    let input = 0;
+    bits.forEach((b, i) => { if (b) input |= 1 << i; });
+    out.push({ input, label: r.ok ? 1 : 0, row: r });
+
+    // --- now, and only now, fold this transaction into history ---
+    const bad = r.ok ? 0 : 1;
+    target.set(r.to, { n: t.n + 1, bad: t.bad + bad });
+    sender.set(r.from, { n: s.n + 1, bad: s.bad + bad });
+    if (r.sel) selector.set(r.sel, { n: f.n + 1, bad: f.bad + bad });
+  }
+  return out;
+}
+
+/**
+ * What the policy is actually worth, per 1,000 transactions.
+ *
+ * Reverts are ~1% of traffic, so accuracy is a useless objective here: refusing
+ * to ever block already scores 99%. What matters is catching wasted transactions
+ * without standing in the way of real ones, and those are not equally important.
+ * Blocking a legitimate transaction is treated as `penalty` times worse than
+ * letting a revert through — an explicit product judgement, not a free parameter
+ * discovered after the fact.
+ */
+function netBenefit(score, penalty = 5) {
+  const caught = (score.negatives ?? 0) - score.misses;
+  return ((caught - penalty * score.falseBlocks) / (score.n || 1)) * 1000;
+}
+
+window.ENGINE = { decode, decodeBody, encode, encodeBody, Builder, OP, index, netlistLines, simulate, evaluate, bitsOf, packBits, unpackBits, truthTable, depths, criticalDepth, area, cost, report, quality, LAMBDA, BETA, proveEquivalent, proveSame, tableFrom, complement, cover, literalsOf, IR, rng, sop, sopComplement, shannon, synthesize, STRATEGIES, search, searchIter, matches, EvidenceStore, induce, describeRule, pending, extract, netBenefit, FEATURES, N_FEATURES };
+})();</script>
+<script id="anneal-data" type="application/json">{"generatedAt":"2026-12-02T05:20:57.673Z","features":["to-contract","value-zero","calldata-empty","calldata-big","gas-high","gas-low","sender-new","target-unseen","target-failed","target-flaky","sender-failed","selector-flaky"],"penalty":5,"dataset":{"transactions":36320,"reverts":1912,"revertRate":5.26,"firstBlock":77413633,"lastBlock":77415132,"senders":678,"destinations":311},"generations":[{"index":1,"nand":2,"latch":0,"depth":2,"cost":16,"bytes":14,"area":2,"reason":"initial deployment","spentOKB":0,"utility":null,"netlist":"000000010000010000000e00000e","nIn":12,"nOut":1,"digest":3442011589},{"index":2,"nand":14,"latch":0,"depth":6,"cost":3024,"bytes":98,"area":14,"reason":"net benefit +8.58, rule held for 4 proposals","spentOKB":0.0013,"utility":8.58,"netlist":"0000000b00000d0000000e00000e0000000500000500000002000010000000110000110000001200000f0000000d00000d0000000c00001400000015000015000000050000060000001700001700000018000016000000190000130000001a00001a","nIn":12,"nOut":1,"digest":1223218885},{"index":3,"nand":14,"latch":0,"depth":5,"cost":1750,"bytes":98,"area":14,"reason":"same net benefit, 42% cheaper circuit","spentOKB":0.0013,"utility":18,"netlist":"0000000b00000c0000000e00000e0000000200000200000006000006000000110000100000001200000f000000130000130000000d00000d00000005000005000000160000150000000500001100000018000017000000190000190000001a000014","nIn":12,"nOut":1,"digest":190680773}],"log":[{"batch":1,"seen":1500,"generation":1,"caught":0,"misses":16,"falseBlocks":0,"net":0,"action":"hold","detail":"gathering evidence (1500/3000)","rules":[],"promoted":null},{"batch":2,"seen":3000,"generation":1,"caught":0,"misses":54,"falseBlocks":0,"net":0,"action":"hold","detail":"would lose 4.67 of net benefit","rules":[{"text":"sender-failed & target-flaky & gas-high & to-contract -> block","precision":78,"corrects":36,"target":0}],"promoted":null},{"batch":3,"seen":4500,"generation":1,"caught":0,"misses":49,"falseBlocks":0,"net":0,"action":"hold","detail":"would lose 17.11 of net benefit","rules":[{"text":"sender-failed & target-flaky & gas-high & selector-flaky -> block","precision":77,"corrects":64,"target":0},{"text":"selector-flaky & !gas-high & sender-failed & to-contract -> block","precision":54,"corrects":14,"target":0}],"promoted":null},{"batch":4,"seen":6000,"generation":1,"caught":0,"misses":66,"falseBlocks":0,"net":0,"action":"hold","detail":"would lose 6.50 of net benefit","rules":[{"text":"sender-failed & target-flaky & !calldata-big & selector-flaky -> block","precision":82,"corrects":91,"target":0},{"text":"sender-failed & calldata-big & gas-high & !target-unseen -> block","precision":69,"corrects":25,"target":0}],"promoted":null},{"batch":5,"seen":7500,"generation":1,"caught":0,"misses":112,"falseBlocks":0,"net":0,"action":"hold","detail":"would lose 17.73 of net benefit","rules":[{"text":"to-contract & selector-flaky & !calldata-big & target-flaky -> block","precision":81,"corrects":175,"target":0},{"text":"to-contract & selector-flaky & calldata-big & gas-high -> block","precision":50,"corrects":27,"target":0}],"promoted":null},{"batch":6,"seen":9000,"generation":1,"caught":0,"misses":71,"falseBlocks":0,"net":0,"action":"hold","detail":"would lose 12.22 of net benefit","rules":[{"text":"to-contract & selector-flaky & !calldata-big & target-flaky -> block","precision":84,"corrects":232,"target":0},{"text":"to-contract & selector-flaky & calldata-big & gas-high -> block","precision":51,"corrects":33,"target":0}],"promoted":null},{"batch":7,"seen":10500,"generation":1,"caught":0,"misses":47,"falseBlocks":0,"net":0,"action":"hold","detail":"would lose 10.19 of net benefit","rules":[{"text":"to-contract & selector-flaky & !calldata-big & target-flaky -> block","precision":85,"corrects":271,"target":0},{"text":"sender-failed & calldata-big & !selector-flaky & gas-high -> block","precision":81,"corrects":21,"target":0},{"text":"to-contract & selector-flaky & calldata-big & gas-high -> block","precision":50,"corrects":36,"target":0}],"promoted":null},{"batch":8,"seen":12000,"generation":1,"caught":0,"misses":145,"falseBlocks":0,"net":0,"action":"tape out","detail":"net benefit +8.58, rule held for 4 proposals","rules":[{"text":"to-contract & selector-flaky & !calldata-big & target-flaky -> block","precision":87,"corrects":411,"target":0},{"text":"sender-failed & calldata-big & !selector-flaky & gas-high -> block","precision":81,"corrects":22,"target":0}],"promoted":2},{"batch":9,"seen":13500,"generation":2,"caught":76,"misses":8,"falseBlocks":7,"net":27.33,"action":"hold","detail":"would lose 10.00 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":86,"corrects":33,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":73,"target":1}],"promoted":null},{"batch":10,"seen":15000,"generation":2,"caught":89,"misses":9,"falseBlocks":14,"net":12.67,"action":"hold","detail":"would lose 10.27 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":86,"corrects":39,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":87,"target":1}],"promoted":null},{"batch":11,"seen":16500,"generation":2,"caught":118,"misses":11,"falseBlocks":11,"net":42,"action":"hold","detail":"would lose 3.09 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":87,"corrects":39,"target":0},{"text":"!sender-failed -> allow","precision":100,"corrects":11,"target":1},{"text":"!target-flaky & sender-failed & value-zero & gas-high -> allow","precision":88,"corrects":10,"target":1}],"promoted":null},{"batch":12,"seen":18000,"generation":2,"caught":9,"misses":19,"falseBlocks":5,"net":-10.67,"action":"hold","detail":"would lose 11.17 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":86,"corrects":47,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":103,"target":1}],"promoted":null},{"batch":13,"seen":19500,"generation":2,"caught":20,"misses":2,"falseBlocks":1,"net":10,"action":"hold","detail":"would lose 11.08 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":87,"corrects":47,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":104,"target":1}],"promoted":null},{"batch":14,"seen":21000,"generation":2,"caught":91,"misses":7,"falseBlocks":7,"net":37.33,"action":"hold","detail":"would lose 12.95 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":87,"corrects":49,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":111,"target":1}],"promoted":null},{"batch":15,"seen":22500,"generation":2,"caught":63,"misses":16,"falseBlocks":4,"net":28.67,"action":"hold","detail":"would lose 14.00 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":88,"corrects":60,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":115,"target":1}],"promoted":null},{"batch":16,"seen":24000,"generation":2,"caught":37,"misses":22,"falseBlocks":7,"net":1.33,"action":"hold","detail":"would lose 13.21 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":88,"corrects":71,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":122,"target":1}],"promoted":null},{"batch":17,"seen":25500,"generation":2,"caught":131,"misses":38,"falseBlocks":4,"net":74,"action":"hold","detail":"would lose 0.47 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":89,"corrects":96,"target":0},{"text":"!target-flaky -> allow","precision":100,"corrects":13,"target":1},{"text":"!sender-failed & target-flaky & !calldata-big -> allow","precision":92,"corrects":12,"target":1}],"promoted":null},{"batch":18,"seen":27000,"generation":2,"caught":59,"misses":27,"falseBlocks":6,"net":19.33,"action":"hold","detail":"would lose 0.30 of net benefit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":89,"corrects":106,"target":0},{"text":"!target-flaky -> allow","precision":100,"corrects":13,"target":1},{"text":"!sender-failed & target-flaky & !calldata-big -> allow","precision":92,"corrects":13,"target":1}],"promoted":null},{"batch":19,"seen":28500,"generation":2,"caught":105,"misses":18,"falseBlocks":13,"net":26.67,"action":"tape out","detail":"same net benefit, 42% cheaper circuit","rules":[{"text":"selector-flaky & gas-high & sender-failed & target-flaky -> block","precision":89,"corrects":113,"target":0},{"text":"!target-flaky -> allow","precision":100,"corrects":13,"target":1},{"text":"!sender-failed & target-flaky & !calldata-big -> allow","precision":91,"corrects":15,"target":1}],"promoted":3},{"batch":20,"seen":30000,"generation":3,"caught":10,"misses":6,"falseBlocks":5,"net":-10,"action":"hold","detail":"would lose 16.60 of net benefit","rules":[{"text":"selector-flaky & !calldata-big & target-flaky -> block","precision":90,"corrects":11,"target":0},{"text":"selector-flaky & calldata-big & gas-high & to-contract -> block","precision":65,"corrects":12,"target":0},{"text":"calldata-big -> allow","precision":99,"corrects":50,"target":1},{"text":"!calldata-big -> allow","precision":85,"corrects":116,"target":1}],"promoted":null},{"batch":21,"seen":31500,"generation":3,"caught":8,"misses":3,"falseBlocks":6,"net":-14.67,"action":"hold","detail":"would lose 14.03 of net benefit","rules":[{"text":"selector-flaky & !calldata-big & target-flaky & value-zero -> block","precision":90,"corrects":11,"target":0},{"text":"selector-flaky & calldata-big & gas-high & to-contract -> block","precision":66,"corrects":12,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":172,"target":1}],"promoted":null},{"batch":22,"seen":33000,"generation":3,"caught":21,"misses":7,"falseBlocks":9,"net":-16,"action":"hold","detail":"would lose 12.52 of net benefit","rules":[{"text":"selector-flaky & !calldata-big & target-flaky & value-zero -> block","precision":89,"corrects":11,"target":0},{"text":"selector-flaky & calldata-big & gas-high & to-contract -> block","precision":67,"corrects":12,"target":0},{"text":"value-zero -> allow","precision":95,"corrects":181,"target":1}],"promoted":null},{"batch":23,"seen":34500,"generation":3,"caught":187,"misses":11,"falseBlocks":18,"net":64.67,"action":"hold","detail":"would lose 15.91 of net benefit","rules":[{"text":"selector-flaky & !calldata-big & target-flaky & value-zero -> block","precision":89,"corrects":11,"target":0},{"text":"selector-flaky & calldata-big & gas-high & to-contract -> block","precision":70,"corrects":12,"target":0},{"text":"calldata-big -> allow","precision":99,"corrects":57,"target":1},{"text":"!calldata-big -> allow","precision":85,"corrects":142,"target":1}],"promoted":null},{"batch":24,"seen":36000,"generation":3,"caught":108,"misses":8,"falseBlocks":8,"net":45.33,"action":"hold","detail":"would lose 17.14 of net benefit","rules":[{"text":"selector-flaky & !calldata-big & target-flaky & value-zero -> block","precision":90,"corrects":11,"target":0},{"text":"selector-flaky & calldata-big & gas-high & to-contract -> block","precision":70,"corrects":12,"target":0},{"text":"calldata-big -> allow","precision":99,"corrects":58,"target":1},{"text":"!calldata-big -> allow","precision":85,"corrects":149,"target":1}],"promoted":null},{"batch":25,"seen":36320,"generation":3,"caught":8,"misses":0,"falseBlocks":1,"net":9.38,"action":"hold","detail":"would lose 17.07 of net benefit","rules":[{"text":"selector-flaky & !calldata-big & target-flaky & value-zero -> block","precision":90,"corrects":11,"target":0},{"text":"selector-flaky & calldata-big & gas-high & to-contract -> block","precision":70,"corrects":12,"target":0},{"text":"calldata-big -> allow","precision":99,"corrects":58,"target":1},{"text":"!calldata-big -> allow","precision":85,"corrects":150,"target":1}],"promoted":null}],"final":{"caught":1660,"missed":252,"fblock":208,"reverts":1912,"catchRate":86.8,"falseBlockRate":0.6,"gasSavedOKB":0.011761,"gasBlockedOKB":0.007812,"spentOKB":0.0026},"stream":[{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414458},{"i":11,"l":1,"to":"0x154586b2","b":77414439},{"i":27,"l":1,"to":"0x6558dbe4","b":77414487},{"i":27,"l":1,"to":"0x7ca42476","b":77414583},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414852},{"i":1811,"l":0,"to":"0x29e7e960","b":77414670},{"i":27,"l":1,"to":"0x7ca42476","b":77414877},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414747},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414763},{"i":11,"l":1,"to":"0x154586b2","b":77415036},{"i":2833,"l":1,"to":"0x4f0c28f5","b":77415008},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414911},{"i":27,"l":1,"to":"0x7ca42476","b":77414656},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414903},{"i":27,"l":1,"to":"0x7ca42476","b":77414644},{"i":3,"l":1,"to":"0x779ded0c","b":77414860},{"i":19,"l":1,"to":"0x7ca42476","b":77414688},{"i":27,"l":1,"to":"0x00000000","b":77414980},{"i":27,"l":1,"to":"0x7ca42476","b":77415075},{"i":27,"l":1,"to":"0x7ca42476","b":77415041},{"i":27,"l":1,"to":"0x7ca42476","b":77415106},{"i":27,"l":1,"to":"0x7ca42476","b":77414787},{"i":155,"l":0,"to":"0xd79841bd","b":77415021},{"i":27,"l":1,"to":"0xf2e3ab86","b":77415055},{"i":3,"l":1,"to":"0x4ae46a50","b":77414705},{"i":27,"l":1,"to":"0x00021b2c","b":77413883},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414987},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413935},{"i":27,"l":1,"to":"0x00000000","b":77414006},{"i":3867,"l":0,"to":"0xe6aa9c5a","b":77415023},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414670},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413935},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414788},{"i":11,"l":1,"to":"0x4ae46a50","b":77414967},{"i":3865,"l":0,"to":"0x1e9a7f93","b":77414766},{"i":27,"l":1,"to":"0xf2e3ab86","b":77413835},{"i":3,"l":1,"to":"0x154586b2","b":77414093},{"i":27,"l":1,"to":"0x00000000","b":77414454},{"i":19,"l":1,"to":"0x7ca42476","b":77414726},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415035},{"i":19,"l":1,"to":"0x7ca42476","b":77414637},{"i":11,"l":1,"to":"0x154586b2","b":77414557},{"i":19,"l":1,"to":"0x7ca42476","b":77414143},{"i":164,"l":1,"to":"0x516c1a6e","b":77414885},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414227},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414670},{"i":27,"l":1,"to":"0x00000000","b":77413940},{"i":19,"l":1,"to":"0x7ca42476","b":77415031},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414298},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413839},{"i":27,"l":1,"to":"0x6558dbe4","b":77413659},{"i":19,"l":1,"to":"0x7ca42476","b":77415092},{"i":27,"l":1,"to":"0x6558dbe4","b":77414943},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415027},{"i":1299,"l":1,"to":"0x1f61eb05","b":77414517},{"i":3859,"l":0,"to":"0x6df672a3","b":77414248},{"i":27,"l":1,"to":"0x00000000","b":77414268},{"i":11,"l":1,"to":"0x779ded0c","b":77414349},{"i":27,"l":1,"to":"0x00000000","b":77414053},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415085},{"i":27,"l":1,"to":"0x6558dbe4","b":77414739},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414310},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414075},{"i":19,"l":1,"to":"0x7ca42476","b":77413828},{"i":3859,"l":0,"to":"0x6df672a3","b":77415113},{"i":19,"l":1,"to":"0x7ca42476","b":77414632},{"i":3865,"l":0,"to":"0x1e9a7f93","b":77414981},{"i":27,"l":1,"to":"0xf2e3ab86","b":77413936},{"i":27,"l":1,"to":"0x7ca42476","b":77413803},{"i":27,"l":1,"to":"0x7ca42476","b":77414770},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414647},{"i":27,"l":1,"to":"0xf2e3ab86","b":77413713},{"i":11,"l":1,"to":"0x779ded0c","b":77414022},{"i":35,"l":1,"to":"0x6f137177","b":77414869},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414662},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414447},{"i":3859,"l":0,"to":"0x6df672a3","b":77414765},{"i":27,"l":1,"to":"0x7ca42476","b":77414698},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415073},{"i":27,"l":1,"to":"0x00000000","b":77414536},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414127},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415027},{"i":27,"l":1,"to":"0x6558dbe4","b":77414084},{"i":3851,"l":1,"to":"0x466e3a33","b":77414712},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415036},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414337},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414810},{"i":3859,"l":1,"to":"0x29e7e960","b":77414765},{"i":3859,"l":1,"to":"0x426084d0","b":77413692},{"i":27,"l":1,"to":"0x7ca42476","b":77414995},{"i":27,"l":1,"to":"0x7ca42476","b":77414398},{"i":27,"l":1,"to":"0x98e5910a","b":77414037},{"i":11,"l":1,"to":"0x154586b2","b":77413867},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414431},{"i":19,"l":1,"to":"0x7ca42476","b":77413706},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414212},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414600},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414541},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414524},{"i":3867,"l":0,"to":"0xf4f8391c","b":77414209},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414935},{"i":11,"l":1,"to":"0x4ae46a50","b":77414794},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414147},{"i":27,"l":1,"to":"0x6558dbe4","b":77414381},{"i":3859,"l":0,"to":"0x6df672a3","b":77414647},{"i":27,"l":1,"to":"0x7ca42476","b":77414100},{"i":27,"l":1,"to":"0x6558dbe4","b":77414338},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413723},{"i":3867,"l":0,"to":"0xe6aa9c5a","b":77415023},{"i":155,"l":1,"to":"0x41dee185","b":77415086},{"i":27,"l":1,"to":"0x00000000","b":77413874},{"i":27,"l":1,"to":"0x7ca42476","b":77414389},{"i":1307,"l":1,"to":"0x65e042b2","b":77414651},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414149},{"i":3859,"l":1,"to":"0x9c3caeb6","b":77414625},{"i":27,"l":1,"to":"0x6558dbe4","b":77414070},{"i":27,"l":1,"to":"0xf2e3ab86","b":77415115},{"i":19,"l":1,"to":"0x7486be25","b":77414693},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414647},{"i":27,"l":1,"to":"0xf2e3ab86","b":77413890},{"i":27,"l":1,"to":"0x7ca42476","b":77413821},{"i":3859,"l":1,"to":"0x71f2e4f9","b":77415008},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414919},{"i":11,"l":1,"to":"0x154586b2","b":77413684},{"i":27,"l":1,"to":"0x7ca42476","b":77413775},{"i":19,"l":1,"to":"0x412d7b66","b":77413991},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413988},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414024},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413838},{"i":27,"l":1,"to":"0x6558dbe4","b":77413784},{"i":27,"l":1,"to":"0x7ca42476","b":77413737},{"i":27,"l":1,"to":"0x7ca42476","b":77414531},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414127},{"i":3867,"l":0,"to":"0xe6aa9c5a","b":77413765},{"i":27,"l":1,"to":"0x7ca42476","b":77414494},{"i":19,"l":1,"to":"0x412d7b66","b":77413978},{"i":27,"l":1,"to":"0x7ca42476","b":77414358},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414627},{"i":27,"l":1,"to":"0xf2e3ab86","b":77415124},{"i":27,"l":1,"to":"0xf2e3ab86","b":77415014},{"i":27,"l":1,"to":"0x00000000","b":77413842},{"i":25,"l":1,"to":"0xe8c6037c","b":77414318},{"i":27,"l":1,"to":"0x7ca42476","b":77414135},{"i":27,"l":1,"to":"0xf2e3ab86","b":77415049},{"i":1299,"l":1,"to":"0x1f61eb05","b":77414575},{"i":11,"l":1,"to":"0x4ae46a50","b":77414461},{"i":27,"l":1,"to":"0x00000000","b":77414568},{"i":3,"l":1,"to":"0x779ded0c","b":77413985},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414198},{"i":11,"l":1,"to":"0x779ded0c","b":77414801},{"i":27,"l":1,"to":"0x00000000","b":77415003},{"i":3,"l":1,"to":"0xe8447019","b":77415026},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414633},{"i":19,"l":1,"to":"0x7486be25","b":77414366},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414235},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415027},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414509},{"i":3851,"l":1,"to":"0x4f0c28f5","b":77414325},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414112},{"i":27,"l":1,"to":"0x7ca42476","b":77413812},{"i":27,"l":1,"to":"0x6558dbe4","b":77413907},{"i":11,"l":1,"to":"0x779ded0c","b":77413998},{"i":3,"l":1,"to":"0x154586b2","b":77413650},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413932},{"i":3859,"l":0,"to":"0x6df672a3","b":77414475},{"i":27,"l":1,"to":"0x7ca42476","b":77414960},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414115},{"i":11,"l":1,"to":"0x779ded0c","b":77413899},{"i":67,"l":1,"to":"0x4ae46a50","b":77414605},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413983},{"i":27,"l":1,"to":"0x7ca42476","b":77414062},{"i":3859,"l":0,"to":"0x6df672a3","b":77414304},{"i":27,"l":1,"to":"0x7ca42476","b":77413850},{"i":155,"l":1,"to":"0xf2e3ab86","b":77413633},{"i":164,"l":1,"to":"0xdad4e5ca","b":77414415},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414470},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415070},{"i":19,"l":1,"to":"0x7486be25","b":77413762},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414281},{"i":27,"l":1,"to":"0x00000000","b":77414198},{"i":27,"l":1,"to":"0x7ca42476","b":77414253},{"i":19,"l":1,"to":"0x7ca42476","b":77414344},{"i":27,"l":1,"to":"0x7ca42476","b":77414245},{"i":3867,"l":1,"to":"0x8a823736","b":77414169},{"i":27,"l":1,"to":"0x7ca42476","b":77413957},{"i":27,"l":1,"to":"0x7ca42476","b":77414332},{"i":27,"l":1,"to":"0x7ca42476","b":77413641},{"i":3859,"l":1,"to":"0x4f0c28f5","b":77414916},{"i":1817,"l":0,"to":"0x1e9a7f93","b":77414713},{"i":27,"l":1,"to":"0x6558dbe4","b":77414373},{"i":27,"l":1,"to":"0xf2e3ab86","b":77413753},{"i":27,"l":1,"to":"0x7ca42476","b":77414030},{"i":275,"l":1,"to":"0xf028f428","b":77413692},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415020},{"i":19,"l":1,"to":"0x7ca42476","b":77414293},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414237},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414458},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414611},{"i":3859,"l":1,"to":"0x9c3caeb6","b":77414529},{"i":3859,"l":1,"to":"0x9c3caeb6","b":77414278},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415027},{"i":27,"l":1,"to":"0x00000000","b":77414184},{"i":27,"l":1,"to":"0x00000000","b":77414818},{"i":35,"l":1,"to":"0x6f137177","b":77413699},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414682},{"i":19,"l":1,"to":"0x65e042b2","b":77413727},{"i":27,"l":1,"to":"0x7ca42476","b":77414755},{"i":19,"l":1,"to":"0x7ca42476","b":77414521},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414482},{"i":27,"l":1,"to":"0xd88a0623","b":77414128},{"i":19,"l":1,"to":"0x7486be25","b":77414894},{"i":27,"l":1,"to":"0x00000000","b":77415067},{"i":3859,"l":1,"to":"0x9c3caeb6","b":77414160},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414423},{"i":3,"l":1,"to":"0x154586b2","b":77414548},{"i":27,"l":1,"to":"0x00000000","b":77413798},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413799},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414525},{"i":27,"l":1,"to":"0xf2e3ab86","b":77413720},{"i":27,"l":1,"to":"0x7ca42476","b":77414408},{"i":27,"l":1,"to":"0x7ca42476","b":77414479},{"i":3859,"l":0,"to":"0x6df672a3","b":77415113},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414732},{"i":27,"l":1,"to":"0x7ca42476","b":77413668},{"i":19,"l":1,"to":"0x7ca42476","b":77413732},{"i":27,"l":1,"to":"0x7ca42476","b":77414169},{"i":27,"l":1,"to":"0x7ca42476","b":77414617},{"i":19,"l":1,"to":"0x7ca42476","b":77415061},{"i":27,"l":1,"to":"0x00000000","b":77414562},{"i":27,"l":1,"to":"0x00000000","b":77414076},{"i":19,"l":1,"to":"0x412d7b66","b":77413951},{"i":19,"l":1,"to":"0x412d7b66","b":77413944},{"i":27,"l":1,"to":"0x7ca42476","b":77414107},{"i":27,"l":1,"to":"0x6558dbe4","b":77414592},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414714},{"i":19,"l":1,"to":"0x7ca42476","b":77414287},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77415099},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414501},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414303},{"i":27,"l":1,"to":"0xf2e3ab86","b":77415098},{"i":27,"l":1,"to":"0x98e5910a","b":77413791},{"i":11,"l":1,"to":"0x4ae46a50","b":77414952},{"i":11,"l":1,"to":"0x779ded0c","b":77414510},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414296},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414013},{"i":19,"l":1,"to":"0x7ca42476","b":77414155},{"i":27,"l":1,"to":"0x7ca42476","b":77414121},{"i":19,"l":1,"to":"0x7ca42476","b":77414526},{"i":27,"l":1,"to":"0x00021b2c","b":77413931},{"i":27,"l":1,"to":"0x00000000","b":77413858},{"i":27,"l":1,"to":"0xf2e3ab86","b":77413917},{"i":19,"l":1,"to":"0x7ca42476","b":77415080},{"i":27,"l":1,"to":"0x7ca42476","b":77413925},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413931},{"i":27,"l":1,"to":"0x7ca42476","b":77414927},{"i":3,"l":1,"to":"0xe8447019","b":77413769},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414287},{"i":3867,"l":0,"to":"0xf4f8391c","b":77414525},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414121},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414044},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414827},{"i":27,"l":1,"to":"0x00000000","b":77413971},{"i":27,"l":1,"to":"0x7ca42476","b":77414844},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414291},{"i":27,"l":1,"to":"0x00000000","b":77414220},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414720},{"i":27,"l":1,"to":"0x00000000","b":77413964},{"i":19,"l":1,"to":"0x7486be25","b":77413676},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414285},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414204},{"i":27,"l":1,"to":"0x7ca42476","b":77413745},{"i":27,"l":1,"to":"0x7ca42476","b":77414238},{"i":19,"l":1,"to":"0x7ca42476","b":77414622},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414600},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413850},{"i":19,"l":1,"to":"0x7ca42476","b":77414162},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413931},{"i":27,"l":1,"to":"0x7ca42476","b":77414836},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414155},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414231},{"i":35,"l":1,"to":"0x6f137177","b":77414260},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414750},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414116},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414125},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414702},{"i":35,"l":1,"to":"0x6f137177","b":77414678},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414788},{"i":27,"l":1,"to":"0x00000000","b":77414227},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414681},{"i":27,"l":1,"to":"0x6558dbe4","b":77414779},{"i":27,"l":1,"to":"0xf2e3ab86","b":77414177},{"i":27,"l":1,"to":"0x6558dbe4","b":77414683},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414050},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414498},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77414617},{"i":19,"l":1,"to":"0x7ca42476","b":77414975},{"i":19,"l":1,"to":"0x7486be25","b":77414193},{"i":27,"l":1,"to":"0x7ca42476","b":77414233},{"i":27,"l":1,"to":"0x6558dbe4","b":77414275},{"i":3859,"l":0,"to":"0x9c3caeb6","b":77413988}],"hist":[[155,78,8],[147,31,4],[27,21981,4],[139,19,0],[163,8,0],[131,53,0],[3,1703,2],[19,5137,8],[35,665,0],[11,3040,2],[153,11,1],[283,15,8],[132,14,0],[9,1,0],[1299,498,18],[275,93,13],[1803,2,0],[771,126,0],[3851,377,97],[4,22,0],[3339,2,1],[259,2,0],[267,1,0],[25,35,0],[67,48,0],[3347,30,2],[2827,38,9],[795,13,0],[787,59,8],[3859,1604,1454],[2835,27,11],[3867,216,161],[196,3,0],[154,1,0],[91,9,0],[1179,1,0],[1051,1,1],[1307,24,11],[164,70,0],[219,2,0],[2843,39,8],[1811,62,21],[1171,2,1],[36,15,0],[1043,8,2],[1305,3,3],[281,1,1],[228,3,0],[145,2,0],[1817,11,11],[150,1,0],[100,7,0],[17,13,0],[1819,6,3],[779,1,0],[133,1,0],[212,1,0],[89,1,0],[193,1,0],[211,1,0],[134,1,0],[209,1,0],[75,2,0],[2819,2,0],[1035,3,0],[1027,2,1],[6,1,0],[1283,4,1],[195,3,0],[26,2,0],[2841,4,4],[3865,31,31],[90,1,0],[1155,1,1],[2833,18,0],[1795,2,0],[2067,1,1],[165,1,0],[137,1,0]],"search":[{"i":0,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":1,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":2,"s":"sop-complement","c":58752,"b":6517,"g":34,"d":12,"a":34},{"i":3,"s":"sop-complement+balanced","c":47916,"b":6517,"g":36,"d":11,"a":36},{"i":4,"s":"shannon","c":87880,"b":6517,"g":40,"d":13,"a":40},{"i":5,"s":"shannon+balanced","c":87880,"b":6517,"g":40,"d":13,"a":40},{"i":6,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":7,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":8,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":9,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":10,"s":"sop-complement+balanced","c":53240,"b":6517,"g":40,"d":11,"a":40},{"i":11,"s":"sop-complement","c":45254,"b":6517,"g":34,"d":11,"a":34},{"i":12,"s":"shannon","c":42592,"b":6517,"g":32,"d":11,"a":32},{"i":13,"s":"shannon+balanced","c":87880,"b":6517,"g":40,"d":13,"a":40},{"i":14,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":15,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":16,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":17,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":18,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":19,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":20,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":21,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":22,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":23,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":24,"s":"sop-complement+balanced","c":47916,"b":6517,"g":36,"d":11,"a":36},{"i":25,"s":"sop-complement","c":69120,"b":6517,"g":40,"d":12,"a":40},{"i":26,"s":"shannon","c":76895,"b":6517,"g":35,"d":13,"a":35},{"i":27,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":28,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":29,"s":"shannon+balanced","c":53568,"b":6517,"g":31,"d":12,"a":31},{"i":30,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":31,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":32,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":33,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":34,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":35,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":36,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":37,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":38,"s":"sop","c":6517,"b":6517,"g":19,"d":7,"a":19},{"i":39,"s":"sop+balanced","c":6517,"b":6517,"g":19,"d":7,"a":19}]}</script>
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById("anneal-data").textContent);
+var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+var ready = false;
+var fmt = function(n){ return n.toLocaleString("en-US"); };
+var $ = function(id){ return document.getElementById(id); };
+
+/* ===== circuits =====
+   The page used to carry its own small decoder and evaluator. It no longer
+   does: the real engine is bundled into this file, so decoding, evaluation,
+   depth, cost, induction and synthesis here are the same code the test suite
+   runs. A second implementation would only be a second thing to be wrong. */
+var E = window.ENGINE;
+function decodeHex(hex, nIn, nOut){
+  var b=new Uint8Array(hex.length/2);
+  for(var i=0;i<b.length;i++) b[i]=parseInt(hex.substr(i*2,2),16);
+  return E.decodeBody(b, nIn, nOut);
+}
+function run(c, input){
+  var r=E.simulate(c, new Array(c.nState).fill(0), E.bitsOf(input, c.nIn));
+  return { signals:r.signals, out:r.outputs[0] };
+}
+
+var GEN=D.generations.map(function(g){ return {meta:g, circuit:decodeHex(g.netlist,g.nIn,g.nOut)}; });
+var live=GEN[GEN.length-1];
+
+/* the page proves it is reading the real circuit, rather than asking to be believed */
+(function(){
+  var h=0x811c9dc5>>>0, N=1<<live.circuit.nIn;
+  for(var m=0;m<N;m++){ h^=run(live.circuit,m).out; h=Math.imul(h,0x01000193)>>>0; }
+  var ok=h===live.meta.digest, el=$("selfcheck");
+  el.innerHTML = ok
+    ? 'This page ran the circuit on all <b>'+fmt(N)+'</b> possible inputs and matched the reference exactly. You are looking at the real thing, not a picture of it.'
+    : 'Mismatch against the reference. Do not trust this view.';
+  if(!ok) el.style.color="var(--bad)";
+})();
+
+/* ===== plain English ===== */
+var PHRASE={
+  "to-contract":["the destination is a contract","the destination is a wallet"],
+  "value-zero":["no value is attached","value is attached"],
+  "calldata-empty":["there is no call data","there is call data"],
+  "calldata-big":["the payload is large","the payload is small"],
+  "gas-high":["the gas limit is high","the gas limit is not high"],
+  "gas-low":["the gas limit is low","the gas limit is not low"],
+  "sender-new":["the sender is brand new","the sender is established"],
+  "target-unseen":["the destination is new to us","the destination is familiar"],
+  "target-failed":["the destination has failed before","the destination has never failed"],
+  "target-flaky":["the destination fails often","the destination rarely fails"],
+  "sender-failed":["the sender has failed before","the sender has never failed"],
+  "selector-flaky":["this function fails often","this function rarely fails"]
+};
+function plain(text){
+  var parts=text.split(" -> "), terms=parts[0].split(" & ");
+  var said=terms.map(function(t){
+    var neg=t.charAt(0)==="!", name=neg?t.slice(1):t;
+    var pair=PHRASE[name];
+    return pair ? pair[neg?1:0] : (neg?"not ":"")+name;
+  });
+  var tail=parts[1]==="allow" ? "let it through." : "stop it.";
+  return "When "+said.join(" and ")+", "+tail;
+}
+
+/* ===== theme and accent ===== */
+var ACCENTS=[["tapeout","#4ade9b"],["photoresist","#f2a73b"],["plasma","#3ad6e8"],["dopant","#9b82ff"],["phosphor","#3ad996"],["quench","#ff5d7d"],["sapphire","#5fa2ff"]];
+var store={get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+           set:function(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+var swRoot=$("sw");
+ACCENTS.forEach(function(a){
+  var b=document.createElement("button");
+  b.className="sw"; b.style.background=a[1]; b.title=a[0];
+  b.setAttribute("aria-label",a[0]); b.setAttribute("aria-pressed","false");
+  b.addEventListener("click",function(){ setAccent(a[0]); });
+  swRoot.appendChild(b);
+});
+function setAccent(name){
+  document.documentElement.setAttribute("data-accent",name);
+  store.set("anneal.accent",name);
+  Array.prototype.forEach.call(swRoot.children,function(c,i){ c.setAttribute("aria-pressed",String(ACCENTS[i][0]===name)); });
+  draw();
+}
+function setTheme(t){
+  if(t) document.documentElement.setAttribute("data-theme",t);
+  else document.documentElement.removeAttribute("data-theme");
+  store.set("anneal.theme", t||"");
+  var cur=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  $("theme").textContent = cur==="dark" ? "Light mode" : "Dark mode";
+  draw();
+}
+$("theme").addEventListener("click",function(){
+  var cur=document.documentElement.getAttribute("data-theme");
+  if(!cur) cur=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  setTheme(cur==="dark"?"light":"dark");
+});
+setAccent(store.get("anneal.accent")||"photoresist");
+setTheme(store.get("anneal.theme")||null);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){
+  if(!document.documentElement.getAttribute("data-theme")) setTheme(null);
+});
+var css=function(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
+
+/* ===== views ===== */
+var VIEWS=[["overview","Overview"],["policy","Live policy"],["search","How it searches"],["history","History"],["rules","What it learned"]];
+var nav=$("nav");
+VIEWS.forEach(function(v,i){
+  var b=document.createElement("button");
+  b.className="tab"; b.textContent=v[1]; b.setAttribute("role","tab");
+  b.setAttribute("aria-selected", String(i===0));
+  b.addEventListener("click",function(){ show(v[0]); });
+  nav.appendChild(b);
+});
+/* ---- the menu ----
+   One nav in the DOM: a row in the header on wide screens, a panel on phones.
+   Opening it is not just a class: the button reports its state, Escape and a
+   tap outside close it, and it closes itself when the viewport grows so you
+   never return from a rotation to a panel stuck open. */
+var burger=$("burger"), menu=$("menu");
+var MOBILE=function(){ return matchMedia("(max-width:860px)").matches; };
+function setMenu(open){
+  if(!burger||!menu) return;
+  menu.classList.toggle("open", open);
+  burger.setAttribute("aria-expanded", String(open));
+  burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+function syncHeaderHeight(){
+  var h=document.querySelector("header");
+  if(h) document.documentElement.style.setProperty("--hdr", Math.round(h.getBoundingClientRect().height)+"px");
+}
+if(burger){
+  burger.addEventListener("click",function(e){
+    e.stopPropagation();
+    syncHeaderHeight();
+    setMenu(burger.getAttribute("aria-expanded")!=="true");
+  });
+  document.addEventListener("click",function(e){
+    if(!MOBILE()) return;
+    if(menu.contains(e.target)||burger.contains(e.target)) return;
+    setMenu(false);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && burger.getAttribute("aria-expanded")==="true"){ setMenu(false); burger.focus(); }
+  });
+  addEventListener("resize",function(){ syncHeaderHeight(); if(!MOBILE()) setMenu(false); });
+  syncHeaderHeight();
+}
+
+function show(name){
+  VIEWS.forEach(function(v,i){
+    var sec=document.querySelector('[data-view="'+v[0]+'"]');
+    var on=v[0]===name;
+    sec.hidden=!on;
+    nav.children[i].setAttribute("aria-selected",String(on));
+  });
+  setMenu(false);           // a phone menu that stays open after a choice is a bug
+  if(location.hash.slice(1)!==name) history.replaceState(null,"","#"+name);
+  window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+  requestAnimationFrame(function(){ sizeAll(); revealIn(); });
+}
+addEventListener("hashchange",function(){
+  var h=location.hash.slice(1);
+  if(VIEWS.some(function(v){return v[0]===h;})) show(h);
+});
+
+/* ===== headline ===== */
+$("txCount").textContent=fmt(D.dataset.transactions);
+$("gen").textContent="Data exported "+D.generatedAt.slice(0,10)+".";
+var STATS=[
+  {k:"Failed transactions it would have stopped",v:D.final.catchRate,dec:1,suffix:"%",n:fmt(D.final.caught)+" of "+fmt(D.final.reverts),hero:true},
+  {k:"Good transactions it got in the way of",v:D.final.falseBlockRate,dec:2,suffix:"%",n:fmt(D.final.fblock)+" of them"},
+  {k:"Real transactions examined",v:D.dataset.transactions,dec:0,suffix:"",n:D.dataset.revertRate+"% of them failed"},
+  {k:"Total it spent on itself",v:D.final.spentOKB,dec:4,suffix:" OKB",n:(D.generations.length-1)+" versions published"}
+];
+function group(n,dec){
+  var p=n.toFixed(dec).split(".");
+  p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return p.join(".");
+}
+$("stats").innerHTML=STATS.map(function(s){
+  return '<div class="stat'+(s.hero?" hero":"")+'"><span class="k">'+s.k+'</span><span class="v">0</span><span class="n">'+s.n+'</span></div>';
+}).join("");
+var statEls=[].slice.call(document.querySelectorAll(".stat .v"));
+var counted=false;
+function countUp(){
+  if(counted) return; counted=true;
+  statEls.forEach(function(el,i){
+    var spec=STATS[i], t0=performance.now();
+    if(reduce){ el.textContent=group(spec.v,spec.dec)+spec.suffix; return; }
+    (function step(t){
+      var k=Math.min(1,(t-t0)/1000), e=1-Math.pow(1-k,3);
+      el.textContent=group(spec.v*e,spec.dec)+spec.suffix;
+      if(k<1) requestAnimationFrame(step);
+    })(t0);
+  });
+}
+
+/* ===== history table ===== */
+$("lin").innerHTML=D.generations.map(function(g,i){
+  var liveRow=i===D.generations.length-1;
+  var td=function(label,val,cls){ return '<td data-label="'+label+'"'+(cls?' class="'+cls+'"':'')+'>'+val+'</td>'; };
+  return '<tr'+(liveRow?' data-live="1"':'')+'>'+
+   td("Version","<b>"+g.index+"</b>"+(liveRow?' <span class="pill accent" style="font-size:12px;padding:3px 9px">live</span>':''))+
+   td("Gates",g.nand,"num")+ td("Depth",g.depth,"num")+ td("Cost to run",fmt(g.cost),"num")+
+   td("Size on chain",g.bytes+" bytes","num")+ td("Value per 1,000",(g.utility===null?"n/a":g.utility.toFixed(2)),"num")+
+   td("Paid",(g.spentOKB?g.spentOKB.toFixed(4):"free"),"num")+ td("Why it shipped",g.reason,"why")+'</tr>';
+}).join("");
+
+/* ===== rules ===== */
+var best={};
+D.log.forEach(function(l){ (l.rules||[]).forEach(function(r){
+  if(!best[r.text] || best[r.text].corrects<r.corrects) best[r.text]=r;
+}); });
+var rules=Object.keys(best).map(function(k){ return best[k]; })
+  .sort(function(a,b){ return b.corrects-a.corrects; }).slice(0,6);
+$("rules").innerHTML=rules.map(function(r){
+  return '<div class="rulecard"><div class="top"><span class="badge '+(r.target?"allow":"block")+'">'+
+    (r.target?"let through":"stop")+'</span></div>'+
+    '<p class="plain">'+plain(r.text)+'</p>'+
+    '<code>'+r.text+'</code>'+
+    '<div class="meta"><span>Right <b>'+r.precision+'%</b> of the time</span><span>Fixed <b>'+fmt(r.corrects)+'</b> mistakes</span></div></div>';
+}).join("");
+
+/* ===== diff ===== */
+(function(){
+  // Rendered by the engine, not here. The page used to build these strings
+  // itself and printed "step NaN" for every operand once it stopped carrying
+  // its own decoder, because it read a field only that decoder had set.
+  var A=E.netlistLines(GEN[1].circuit, D.features);
+  var B=E.netlistLines(GEN[2].circuit, D.features);
+  var inB={}; B.forEach(function(l){ inB[l]=1; });
+  var inA={}; A.forEach(function(l){ inA[l]=1; });
+  $("d2").innerHTML=A.map(function(l){ return '<span class="ln '+(inB[l]?"ctx":"del")+'">'+(inB[l]?"  ":"- ")+l+'</span>'; }).join("");
+  $("d3").innerHTML=B.map(function(l){ return '<span class="ln '+(inA[l]?"ctx":"add")+'">'+(inA[l]?"  ":"+ ")+l+'</span>'; }).join("");
+  $("diffStat").textContent="cost "+fmt(D.generations[1].cost)+" down to "+fmt(D.generations[2].cost);
+})();
+
+$("dShape").textContent=live.meta.nand+" gates, depth "+live.meta.depth;
+$("dCost").textContent="cost "+fmt(live.meta.cost);
+$("dGen").textContent=live.meta.index;
+$("kGen").textContent=live.meta.index;
+
+/* ===== the chain, live =====
+   TapeOut's own site shows the block height ticking. For a page whose entire
+   claim is that it reads the chain, showing the chain moving is worth more than
+   any amount of copy. */
+var RPC="https://rpc.xlayer.tech";
+function pollBlock(){
+  fetch(RPC,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_blockNumber",params:[]})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j.result) throw 0;
+      var n=parseInt(j.result,16);
+      $("blockNo").textContent=(innerWidth<=560 ? "" : "X Layer block ")+fmt(n);
+    })
+    .catch(function(){ $("blockNo").textContent="X Layer, not reachable"; });
+}
+pollBlock(); setInterval(pollBlock, 12000);
+addEventListener("resize", function(){ if($("blockNo").textContent!=="connecting") pollBlock(); });
+
+/* The on-chain address of this page, once it is published to DeWEB. Until the
+   circuit exists there is nothing honest to show, so it says so. */
+(function(){
+  var el=$("tapeName");
+  var name=D.deweb && D.deweb.name;
+  if(name){ el.textContent=name; el.href="https://tapekit.org/#"+name; }
+  else { el.textContent="not yet on chain"; el.href="https://tapekit.org/"; }
+})();
+
+/* ===== canvases ===== */
+var die=$("die"), dctx=die.getContext("2d");
+var ann=$("anneal"), actx=ann.getContext("2d");
+var cur=$("curve"), cctx=cur.getContext("2d");
+
+var dep=E.depths(live.circuit), maxD=0;
+for(var q=0;q<dep.length;q++) if(dep[q]>maxD) maxD=dep[q];
+var layers=[]; for(var l=0;l<=maxD;l++) layers.push([]);
+for(var s2=0;s2<live.circuit.nSignals;s2++) layers[dep[s2]].push(s2);
+layers[0]=layers[0].filter(function(x){ return x>=2; });
+
+var pos={}, showLabels=true;
+function layout(w,h){
+  showLabels = w>520;
+  var padL = showLabels ? 158 : 30, padR = showLabels ? 96 : 30, padY = 40;
+  layers.forEach(function(sig,li){
+    var x = padL + (w-padL-padR) * (maxD?li/maxD:0);
+    sig.forEach(function(sg,k){
+      var n=sig.length;
+      var y = padY + (h-padY*2) * (n===1?0.5:k/(n-1));
+      pos[sg]=[x,y];
+    });
+  });
+}
+
+var stream=D.stream, si=0, wave=0, state=null, hoverSig=null;
+function nextTx(){
+  var t=stream[si%stream.length]; si++;
+  state={tx:t,res:run(live.circuit,t.i)};
+  wave=0;
+  $("dIn").textContent=t.i.toString(2).padStart(live.circuit.nIn,"0");
+  $("dTo").textContent=t.to;
+}
+nextTx();
+
+die.addEventListener("mousemove",function(e){
+  var r=die.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, found=null, bd=22;
+  for(var k in pos){
+    var p=pos[k], d=Math.hypot(p[0]-mx,p[1]-my);
+    if(d<bd){ bd=d; found=+k; }
+  }
+  if(found!==hoverSig){ hoverSig=found; die.style.cursor=found!==null?"pointer":"default"; drawDie(); }
+});
+die.addEventListener("mouseleave",function(){ hoverSig=null; die.style.cursor="default"; drawDie(); });
+
+function drawDie(){
+  var w=die.clientWidth,h=die.clientHeight; if(!w) return;
+  layout(w,h);
+  dctx.clearRect(0,0,w,h);
+  var accent=css("--accent"), gridC=css("--grid"), lineC=css("--line-2"), dimC=css("--muted"), panel=css("--panel-2");
+  var a=state.res.signals;
+  live.circuit.gates.forEach(function(g){
+    var to=pos[g.firstOut]; if(!to) return;
+    g.w.forEach(function(from){
+      var fr=pos[from]; if(!fr) return;
+      var lit = wave>dep[from]+0.5 && a[from]===1;
+      var hot = hoverSig!==null && (from===hoverSig || g.firstOut===hoverSig);
+      dctx.beginPath();
+      dctx.moveTo(fr[0]+9,fr[1]);
+      dctx.bezierCurveTo((fr[0]+to[0])/2,fr[1],(fr[0]+to[0])/2,to[1],to[0]-9,to[1]);
+      dctx.strokeStyle = hot ? accent : (lit ? accent : gridC);
+      dctx.lineWidth = hot ? 2.6 : (lit ? 1.8 : 1.1);
+      dctx.globalAlpha = hot ? 1 : (lit ? .9 : 1);
+      dctx.stroke(); dctx.globalAlpha=1;
+    });
+  });
+  layers.forEach(function(sig,li){
+    sig.forEach(function(sg){
+      var p=pos[sg]; if(!p) return;
+      var on = wave>li+0.2 && a[sg]===1;
+      var isIn = sg<live.circuit.base, isOut = sg===live.circuit.nSignals-1;
+      var hot = sg===hoverSig;
+      var r = (isIn?6:8) * (hot?1.35:1);
+      dctx.beginPath();
+      if(isIn||isOut) dctx.arc(p[0],p[1],r,0,Math.PI*2);
+      else { var rr=3; dctx.moveTo(p[0]-r+rr,p[1]-r);
+        dctx.arcTo(p[0]+r,p[1]-r,p[0]+r,p[1]+r,rr); dctx.arcTo(p[0]+r,p[1]+r,p[0]-r,p[1]+r,rr);
+        dctx.arcTo(p[0]-r,p[1]+r,p[0]-r,p[1]-r,rr); dctx.arcTo(p[0]-r,p[1]-r,p[0]+r,p[1]-r,rr); dctx.closePath(); }
+      dctx.fillStyle = on ? accent : panel;
+      dctx.strokeStyle = (on||hot) ? accent : lineC;
+      dctx.lineWidth = hot?2.2:1.4;
+      if(on){ dctx.shadowColor=accent; dctx.shadowBlur=14; }
+      dctx.fill(); dctx.shadowBlur=0; dctx.stroke();
+      if(isIn && showLabels){
+        dctx.fillStyle = hot?css("--fg"):dimC;
+        dctx.font=(hot?"600 ":"")+'13px Inter, system-ui, sans-serif';
+        dctx.textAlign="right"; dctx.textBaseline="middle";
+        dctx.fillText(D.features[sg-2], p[0]-16, p[1]);
+      }
+      if(isOut && showLabels){
+        dctx.fillStyle=dimC; dctx.font='13px Inter, system-ui, sans-serif';
+        dctx.textAlign="left"; dctx.textBaseline="middle";
+        dctx.fillText("decision", p[0]+16, p[1]);
+      }
+    });
+  });
+  if(wave>0 && wave<maxD+1 && pos[2]){
+    var x0=pos[2][0], x1=pos[live.circuit.nSignals-1][0];
+    var wx=x0+(x1-x0)*(wave/(maxD||1));
+    var grd=dctx.createLinearGradient(wx-44,0,wx+10,0);
+    grd.addColorStop(0,"transparent"); grd.addColorStop(1,css("--accent-soft"));
+    dctx.fillStyle=grd; dctx.fillRect(wx-44,0,54,h);
+  }
+}
+
+var aStep=0, annealPaused=false;
+
+/* The chart had three faults worth naming.
+   Its axis captions were simply wrong: "bigger circuit" sat at the bottom LEFT
+   while bigger area is to the right, so it told you the opposite of the truth.
+   Every dot's opacity was recomputed from how long ago it was tried, so the
+   whole field shimmered on every frame. And the "best so far" label was drawn
+   at a fixed offset with no clamping, so it escaped the plot and landed on top
+   of the axis caption. */
+function drawAnneal(){
+  var w=ann.clientWidth,h=ann.clientHeight; if(!w) return;
+  var narrow = w<520;
+  var padL = narrow?44:62, padR = narrow?22:34, padT = narrow?30:38, padB = narrow?42:52;
+  actx.clearRect(0,0,w,h);
+  var accent=css("--accent"), gridC=css("--grid"), dimC=css("--muted"), goodC=css("--good"), fgC=css("--fg");
+  var FONT='12.5px Inter, system-ui, sans-serif';
+
+  var as=D.search.map(function(x){return x.a;}), ds=D.search.map(function(x){return x.d;});
+  var aMin=Math.min.apply(null,as), aMax=Math.max.apply(null,as);
+  var dMin=Math.min.apply(null,ds), dMax=Math.max.apply(null,ds);
+  // Inset the scales so the cheapest candidate, which is always at the minimum
+  // of both axes, does not end up drawn half on top of the axis line.
+  var IN=16;
+  var X=function(v){ return padL+IN+(w-padL-padR-IN*2)*((v-aMin)/Math.max(1,aMax-aMin)); };
+  var Y=function(v){ return h-padB-IN-(h-padT-padB-IN*2)*((v-dMin)/Math.max(1,dMax-dMin)); };
+
+  // grid
+  actx.strokeStyle=gridC; actx.lineWidth=1;
+  for(var i=0;i<=3;i++){ var y=padT+(h-padT-padB)*i/3; actx.beginPath(); actx.moveTo(padL,y); actx.lineTo(w-padR,y); actx.stroke(); }
+  actx.beginPath(); actx.moveTo(padL,padT); actx.lineTo(padL,h-padB); actx.stroke();
+
+  // axes, labelled the way round they actually are
+  // Ticks sit outside the plot, so nothing a candidate lands on can collide
+  // with them.
+  actx.font=FONT; actx.fillStyle=dimC;
+  actx.textAlign="right"; actx.textBaseline="middle";
+  actx.fillText(String(dMax), padL-8, Y(dMax));
+  actx.fillText(String(dMin), padL-8, Y(dMin));
+  actx.textBaseline="alphabetic"; actx.textAlign="left";
+  actx.fillText("deeper \u2191", padL-8, padT-12);
+  actx.fillText(String(aMin)+" gates", padL, h-padB+20);
+  actx.textAlign="right"; actx.fillText(String(aMax)+" gates", w-padR, h-padB+20);
+  actx.textAlign="center";
+  actx.fillText("bigger circuit \u2192", (padL+w-padR)/2, h-9);
+
+  // candidates: one fixed style for tried, one for the best. No per-frame alpha.
+  var shown=Math.min(aStep, D.search.length-1);
+  var best=Infinity, bp=null;
+  for(var k=0;k<=shown;k++){
+    var c=D.search[k];
+    if(c.c<=best){ best=c.c; bp=c; }
+  }
+  for(var j=0;j<=shown;j++){
+    var p=D.search[j], isBest = bp && p===bp;
+    if(isBest) continue;
+    actx.beginPath(); actx.arc(X(p.a),Y(p.d),4.5,0,Math.PI*2);
+    actx.fillStyle=accent; actx.globalAlpha=.42; actx.fill(); actx.globalAlpha=1;
+  }
+  if(bp){
+    var bx=X(bp.a), by=Y(bp.d);
+    actx.beginPath(); actx.arc(bx,by,6.5,0,Math.PI*2); actx.fillStyle=goodC; actx.fill();
+    actx.strokeStyle=goodC; actx.lineWidth=1.5; actx.globalAlpha=.4;
+    actx.beginPath(); actx.arc(bx,by,13,0,Math.PI*2); actx.stroke(); actx.globalAlpha=1;
+    // Place the caption above when there is room, otherwise beside, and never
+    // over the axis labels. It used to use a fixed offset and escape the plot.
+    actx.font='600 '+FONT; actx.fillStyle=goodC;
+    if(by-26 > padT+6){
+      actx.textAlign="center"; actx.textBaseline="alphabetic";
+      actx.fillText("best so far", Math.min(Math.max(bx,padL+40), w-padR-40), by-24);
+    } else {
+      var right = bx < (padL+w-padR)/2;
+      actx.textAlign = right ? "left" : "right";
+      actx.textBaseline="middle";
+      actx.fillText("best so far", right ? bx+20 : bx-20, by);
+      actx.textBaseline="alphabetic";
+    }
+  }
+
+  if(annealPaused){
+    actx.font=FONT; actx.fillStyle=dimC; actx.textAlign="right";
+    actx.fillText("paused", w-padR, padT-12);
+  }
+
+  var cu=D.search[shown];
+  $("aStep").textContent=(shown+1)+" of "+D.search.length;
+  $("aStrat").textContent=cu.s;
+  $("aCost").textContent=fmt(cu.c);
+  $("aBest").textContent=fmt(best===Infinity?cu.c:best);
+}
+
+/* Hovering should stop a replay, not fight it. */
+if(ann){
+  ann.addEventListener("mouseenter",function(){ annealPaused=true; drawAnneal(); });
+  ann.addEventListener("mouseleave",function(){ annealPaused=false; });
+  ann.addEventListener("touchstart",function(){ annealPaused=!annealPaused; drawAnneal(); },{passive:true});
+}
+
+function drawCurve(){
+  var w=cur.clientWidth,h=cur.clientHeight; if(!w) return;
+  var pl=58,pr=26,pt=34,pb=44;
+  cctx.clearRect(0,0,w,h);
+  var accent=css("--accent"), gridC=css("--grid"), dimC=css("--muted"), goodC=css("--good");
+  var vals=D.log.map(function(l){return l.net;});
+  var lo=Math.min(0,Math.min.apply(null,vals)), hi=Math.max(1,Math.max.apply(null,vals));
+  var X=function(i){ return pl+(w-pl-pr)*(i/(D.log.length-1)); };
+  var Y=function(v){ return h-pb-(h-pt-pb)*((v-lo)/(hi-lo)); };
+  cctx.strokeStyle=gridC; cctx.lineWidth=1;
+  for(var i=0;i<=4;i++){ var y=pt+(h-pt-pb)*i/4; cctx.beginPath(); cctx.moveTo(pl,y); cctx.lineTo(w-pr,y); cctx.stroke(); }
+  cctx.setLineDash([4,4]); cctx.beginPath(); cctx.moveTo(pl,Y(0)); cctx.lineTo(w-pr,Y(0)); cctx.stroke(); cctx.setLineDash([]);
+  cctx.beginPath(); cctx.moveTo(X(0),h-pb);
+  D.log.forEach(function(l,i){ cctx.lineTo(X(i),Y(l.net)); });
+  cctx.lineTo(X(D.log.length-1),h-pb); cctx.closePath();
+  cctx.fillStyle=css("--accent-soft"); cctx.fill();
+  cctx.beginPath();
+  D.log.forEach(function(l,i){ i?cctx.lineTo(X(i),Y(l.net)):cctx.moveTo(X(i),Y(l.net)); });
+  cctx.strokeStyle=accent; cctx.lineWidth=2.6; cctx.lineJoin="round"; cctx.stroke();
+  D.log.forEach(function(l,i){
+    if(!l.promoted) return;
+    cctx.strokeStyle=goodC; cctx.lineWidth=1.6; cctx.globalAlpha=.6;
+    cctx.beginPath(); cctx.moveTo(X(i),pt); cctx.lineTo(X(i),h-pb); cctx.stroke(); cctx.globalAlpha=1;
+    cctx.fillStyle=goodC; cctx.font='600 12.5px Inter, system-ui, sans-serif'; cctx.textAlign="center";
+    cctx.fillText("version "+l.promoted,X(i),pt-12);
+  });
+  cctx.fillStyle=dimC; cctx.font='12.5px Inter, system-ui, sans-serif';
+  cctx.textAlign="right"; cctx.fillText(hi.toFixed(0),pl-10,pt+5); cctx.fillText(lo.toFixed(0),pl-10,h-pb+5);
+  cctx.textAlign="left"; cctx.fillText("first batch",pl,h-16);
+  cctx.textAlign="right"; cctx.fillText("last batch",w-pr,h-16);
+}
+
+/* ===== feed ===== */
+var feed=$("feed"), fi=0;
+function pushFeed(){
+  var t=stream[fi%stream.length]; fi++;
+  var out=run(live.circuit,t.i).out, right=out===t.l;
+  var row=document.createElement("div");
+  row.className="frow";
+  row.innerHTML='<span class="verb '+(out?"y":"n")+'">'+(out?"Allow":"Stop")+'</span>'+
+    '<span class="addr">'+t.to+' &middot; block '+fmt(t.b)+'</span>'+
+    '<span class="res'+(right?"":" bad")+'">'+(right?"correct":(out?"should have stopped it":"it was fine"))+'</span>';
+  feed.insertBefore(row,feed.firstChild);
+  while(feed.children.length>9) feed.removeChild(feed.lastChild);
+}
+for(var f=0;f<7;f++) pushFeed();
+
+/* ===== the dial =====
+   The number on the slider is not a mood. A blocking rule is worth having when
+   the gain from the failures it catches beats the cost of the good traffic it
+   stops. Blocking a matching transaction gains 1 for each true positive and
+   costs k for each false one, so the rule pays off exactly when its precision
+   is above k / (k + 1). The dial sets k; that threshold follows from it; and
+   the agent then designs the rulebook that threshold allows. */
+var EV = (function(){
+  // Rebuild the evidence from the counted form. Identical rules either way:
+  // precision and support are sums, and summing ones is counting them.
+  var rows=[];
+  D.hist.forEach(function(h){
+    var input=h[0], n=h[1], bad=h[2];
+    if(bad) rows.push({input:input,label:0,w:bad});
+    if(n-bad) rows.push({input:input,label:1,w:n-bad});
+  });
+  return { nIn:D.features.length, rows:rows,
+           byInput:new Map(D.hist.map(function(h){ return [h[0],{n:h[1],ones:h[1]-h[2]}]; })) };
+})();
+
+var dialRun = null;
+function baseCircuit(){ var ir=new E.IR(D.features.length); return ir.emit([ir.ONE]); }
+
+function scoreCircuit(c, penalty){
+  var caught=0, missed=0, fblock=0, n=0, neg=0;
+  D.hist.forEach(function(h){
+    var out=run(c,h[0]).out;
+    var seen=h[1], bad=h[2], good=seen-bad;
+    n+=seen; neg+=bad;
+    if(out===0){ caught+=bad; fblock+=good; } else { missed+=bad; }
+  });
+  return { caught:caught, missed:missed, fblock:fblock, n:n, negatives:neg,
+           net:((caught-penalty*fblock)/(n||1))*1000,
+           catchRate: neg? caught/neg*100 : 0,
+           fbRate: (n-neg)? fblock/(n-neg)*100 : 0 };
+}
+
+function runDial(k){
+  dialRun=null;   // any run still pending will see this and stand down
+  var minPrecision = k/(k+1);
+  $("kShow").innerHTML = k+"&times;";
+  $("kExplain").textContent =
+    "A rule that stops transactions only pays for itself when it is right more than "
+    + (minPrecision*100).toFixed(0) + "% of the time. The agent will not keep one below that.";
+  $("working").textContent="Looking for rules in 36,320 transactions...";
+  $("prog").style.width="0%";
+
+  var base=baseCircuit();
+  var ind;
+  try{
+    ind = E.induce(base, EV, { minSupport:25, minHits:10, minPrecision:minPrecision, maxLits:4, maxRules:6 });
+  }catch(err){ $("working").textContent="Could not induce rules: "+err.message; return; }
+
+  if(!ind.rules.length){
+    $("yourResult").innerHTML="";
+    $("yourRules").innerHTML='<div class="yr">At '+k+'&times;, no rule is reliable enough to be worth keeping. The agent would leave every transaction alone, which is the honest answer rather than a cautious-looking one.</div>';
+    $("working").textContent="Done. No rule clears the bar.";
+    $("prog").style.width="100%";
+    return;
+  }
+
+  $("working").textContent="Designing a circuit for "+ind.rules.length+" rule"+(ind.rules.length>1?"s":"")+"...";
+
+  // Induction takes about 9ms and the search about 90ms, so this runs in one
+  // pass. An earlier version split it across animation frames to drive a
+  // progress bar, which was a mistake: browsers stop frames in a hidden tab and
+  // clamp timers there, so the panel could sit on "Designing..." indefinitely.
+  // A tenth of a second of work does not need scheduling, only a paint first.
+  var token={};
+  dialRun=token;
+  $("prog").style.width="35%";
+  setTimeout(function(){
+    if(dialRun!==token) return;        // a newer run has taken over
+    var last=null;
+    try{
+      for(var r=E.searchIter([ind.table], D.features.length, { iterations:20, seed:11 }), x=r.next(); !x.done; x=r.next()) last=x.value;
+    }catch(err){
+      $("working").textContent="Search failed: "+err.message;
+      $("prog").style.width="100%";
+      return;
+    }
+    finish(last);
+  }, 0);
+
+  function finish(v){
+    $("prog").style.width="100%";
+    if(!v){ $("working").textContent="No candidate passed verification."; return; }
+    var c=v.result.best.circuit;
+    var sc=scoreCircuit(c,k);
+    var shipped=scoreCircuit(live.circuit,k);
+    var bytes=E.encodeBody(c).length;
+    var rep=E.report(c);
+    var proof=1<<D.features.length;
+
+    $("yourResult").innerHTML=
+      cell("Failures stopped", sc.catchRate.toFixed(1)+"%", sc.catchRate>=shipped.catchRate?"var(--good)":null)+
+      cell("Good ones stopped", sc.fbRate.toFixed(2)+"%", sc.fbRate<=shipped.fbRate?"var(--good)":"var(--warn)")+
+      cell("Gates", rep.nand, null)+
+      cell("Depth", rep.depth, null)+
+      cell("Cost to run", fmt(rep.cost), null)+
+      cell("On chain", bytes+" B", null);
+
+    $("yourRules").innerHTML = ind.rules.map(function(r){
+      var txt=E.describeRule(r,D.features), parts=txt.split(" -> ");
+      return '<div class="yr"><span class="'+(r.target?"a":"b")+'">'+(r.target?"Let through":"Stop")+'</span> &middot; '+plain(txt)+'</div>';
+    }).join("") +
+      '<div class="yr">Proven on all '+fmt(proof)+' possible inputs. Publishing it would cost 0.0013 OKB.</div>';
+
+    $("working").textContent="Done. "+ind.rules.length+" rule"+(ind.rules.length>1?"s":"")+", "+rep.nand+" gates, checked on every input.";
+    $("yourBadge").textContent = Math.abs(sc.net-shipped.net)<0.01 ? "same as shipped" : (sc.net>shipped.net? "better here" : "different trade");
+  }
+  function cell(k2,v,colour){
+    return '<div class="rcell"><span class="k">'+k2+'</span><span class="v"'+(colour?' style="color:'+colour+'"':'')+'>'+v+'</span></div>';
+  }
+}
+
+var kEl=$("k");
+if(kEl){
+  var kT=null;
+  kEl.addEventListener("input",function(){
+    $("kShow").innerHTML=kEl.value+"&times;";
+    clearTimeout(kT); kT=setTimeout(function(){ runDial(+kEl.value); },160);
+  });
+}
+
+/* ===== sizing, reveal, loop ===== */
+var CANVAS_H={die:[470,340],anneal:[360,270],curve:[300,220]};
+function size(c){
+  var h=CANVAS_H[c.id];
+  if(h) c.style.height=(innerWidth<=860 ? h[1] : h[0])+"px";
+  if(!c.clientWidth) return;
+  var dpr=Math.min(devicePixelRatio||1,2);
+  c.width=Math.round(c.clientWidth*dpr); c.height=Math.round(c.clientHeight*dpr);
+  c.getContext("2d").setTransform(dpr,0,0,dpr,0,0);
+}
+function draw(){ if(!ready) return; drawDie(); drawAnneal(); drawCurve(); }
+function sizeAll(){ [die,ann,cur].forEach(size); draw(); }
+addEventListener("resize",sizeAll);
+
+var io=null;
+/* Reveal on scroll, but never at the cost of the page being readable. Anything
+   already near the viewport is shown at once, an observer handles the rest, and
+   a timer shows everything regardless. Content must never be left waiting on a
+   callback that may not fire. */
+function showAll(){
+  [].forEach.call(document.querySelectorAll(".reveal:not(.on)"),function(e){ e.classList.add("on"); });
+}
+function revealIn(){
+  if(reduce || !("IntersectionObserver" in window)){ showAll(); return; }
+  var vh=innerHeight||800;
+  [].forEach.call(document.querySelectorAll(".reveal:not(.on)"),function(e){
+    if(e.getBoundingClientRect().top < vh*1.15){ e.classList.add("on"); return; }
+    if(!io) io=new IntersectionObserver(function(en){
+      en.forEach(function(x){ if(x.isIntersecting){ x.target.classList.add("on"); io.unobserve(x.target); } });
+    },{rootMargin:"0px 0px -6% 0px"});
+    io.observe(e);
+  });
+  clearTimeout(revealIn._t);
+  revealIn._t=setTimeout(showAll,1600);
+}
+
+var last=0,fAcc=0,aAcc=0;
+function frame(t){
+  // Clamp the gap rather than discard the frame. The old guard skipped the
+  // whole body whenever a frame took over 120ms, which meant the animation
+  // stopped dead on a slow device or a throttled tab instead of just running
+  // slower. Clamping absorbs the jump after a tab wakes up and still advances
+  // at low frame rates.
+  var dt=Math.min(t-last, 100); last=t;
+  if(dt>0){
+    wave+=dt*0.0026;
+    if(wave>maxD+1.5){
+      var r=state.res.out, el=$("dOut");
+      el.textContent=r?"ALLOW":"STOP"; el.className="verdict "+(r?"allow":"block");
+      nextTx();
+    }
+    fAcc+=dt; if(fAcc>1600){ fAcc=0; pushFeed(); }
+    if(!annealPaused){
+      aAcc+=dt;
+      // one step every 170ms, then a clear pause on the finished chart before
+      // it starts again, so the restart reads as a restart and not a glitch
+      if(aAcc>170){ aAcc=0; aStep++; if(aStep>D.search.length+22) aStep=0; }
+    }
+    if(!document.querySelector('[data-view="policy"]').hidden) drawDie();
+    if(!document.querySelector('[data-view="search"]').hidden) drawAnneal();
+  }
+  requestAnimationFrame(frame);
+}
+
+var start=location.hash.slice(1);
+if(!VIEWS.some(function(v){return v[0]===start;})) start="overview";
+ready=true;
+show(start);
+sizeAll();
+revealIn();
+countUp();
+if(kEl) runDial(+kEl.value);
+addEventListener("scroll",revealIn,{passive:true});
+if(reduce){ wave=maxD+2; aStep=D.search.length-1; draw(); }
+else requestAnimationFrame(frame);
+})();
+</script>

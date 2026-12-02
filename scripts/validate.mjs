@@ -1,0 +1,158 @@
+// Day 1 acceptance run. Every claim this project makes about netlists has to
+// survive these checks against X Layer mainnet, not against our own assumptions.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { decode, encode, encodeBody, decodeBody, Builder, OP } from "../src/tapnet.mjs";
+import { evaluate, simulate, truthTable, bitsOf, packBits, unpackBits } from "../src/sim.mjs";
+import { report, cost, criticalDepth } from "../src/cost.mjs";
+import { proveEquivalent, proveSame } from "../src/verify.mjs";
+import { evalOnChain, nextId, tapeoutFee, dryRunTapeout, getNetlist, circuitInfo, XLAYER } from "../src/chain.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const TCT1 = "0x0e91460d6823c711643e650a9a4c0cc21de41614"; // TapeCode-Test1, X Layer
+const TEST_CPU = "0x839bdd6fa7a66416a609a735e11de5411b98574e"; // OnlyTestXLayer
+const FUNDED = "0x571d447f4f24688ec35ccf07f1d6993655f6af15"; // read-only: balance source for eth_call
+
+let pass = 0, fail = 0;
+const ok = (name, cond, detail = "") => {
+  console.log(`  ${cond ? "PASS" : "FAIL"}  ${name}${detail ? "  " + detail : ""}`);
+  cond ? pass++ : fail++;
+};
+const H = s => console.log(`\n${s}\n${"-".repeat(s.length)}`);
+
+/* 1. decode a real on-chain circuit */
+H("1. Decode a real circuit (TapeCode-Test1 #1)");
+const raw = new Uint8Array(readFileSync(join(here, "../fixtures/tct1-1.tapnet")));
+const c1 = decode(raw);
+ok("magic and header parse", true, `nIn=${c1.nIn} nOut=${c1.nOut}`);
+ok("NAND count matches NFT metadata (100)", c1.nNand === 100, `got ${c1.nNand}`);
+ok("LATCH count matches NFT metadata (0)", c1.nLatch === 0, `got ${c1.nLatch}`);
+ok("declared size matches file (716 bytes)", raw.length === 716, `got ${raw.length}`);
+console.log("   ", JSON.stringify(report(c1)));
+
+/* 2. round-trip: re-encoding must reproduce the exact bytes */
+H("2. Codec round-trip");
+const re = encode(c1);
+let identical = re.length === raw.length;
+if (identical) for (let i = 0; i < raw.length; i++) if (re[i] !== raw[i]) { identical = false; break; }
+ok("re-encode is byte-identical to the original", identical, `${re.length} vs ${raw.length} bytes`);
+
+/* 3. our simulator vs the chain's own eval(), on real circuits read from chain */
+H("3. Local simulator vs on-chain eval()");
+try {
+  const n = await nextId(TEST_CPU);
+  ok("processor reachable", n > 0, `OnlyTestXLayer nextId=${n}`);
+
+  let circuits = 0, comparisons = 0;
+  const problems = [];
+  const BUDGET = 90; // keep the run short; eval() is one call per input
+
+  for (let id = 1; id < n && circuits < 6 && comparisons < BUDGET; id++) {
+    let info;
+    try { info = await circuitInfo(TEST_CPU, id); } catch { continue; }
+    if (!info.nIn || info.nIn > 5 || info.nLatch > 0) continue;
+
+    const body = await getNetlist(TEST_CPU, id);
+    if (!body.length) continue;
+
+    let c;
+    try { c = decodeBody(body, info.nIn, info.nOut); }
+    catch (e) { problems.push(`#${id} decode: ${e.message}`); continue; }
+
+    if (c.nNand !== info.nNand) problems.push(`#${id} nand ${c.nNand} != circuitInfo ${info.nNand}`);
+    if (c.nLatch !== info.nLatch) problems.push(`#${id} latch ${c.nLatch} != circuitInfo ${info.nLatch}`);
+    circuits++;
+
+    const rows = Math.min(1 << c.nIn, 16);
+    for (let v = 0; v < rows && comparisons < BUDGET; v++) {
+      const bits = bitsOf(v, c.nIn);
+      const local = evaluate(c, bits).join("");
+      const chain = unpackBits(await evalOnChain(TEST_CPU, id, packBits(bits)), c.nOut).join("");
+      comparisons++;
+      if (local !== chain) problems.push(`#${id} in=${bits.join("")} local=${local} chain=${chain}`);
+    }
+  }
+
+  ok("decoded live circuits straight from chain", circuits > 0, `${circuits} circuits`);
+  ok("simulator matches eval() on every input tried", circuits > 0 && problems.length === 0,
+     `${comparisons} comparisons` + (problems.length ? " | " + problems.slice(0, 3).join("; ") : ""));
+} catch (e) {
+  ok("on-chain comparison", false, e.message);
+}
+
+/* 4. build circuits from scratch and prove them exhaustively */
+H("4. Build and prove");
+const bx = new Builder(2);
+const xorC = bx.build([bx.xor(bx.input(0), bx.input(1))]);
+const xorProof = proveEquivalent(xorC, b => [b[0] ^ b[1]]);
+ok("XOR proven over the whole input space", xorProof.ok, `${xorProof.checked}/${xorProof.total} inputs`);
+console.log("   ", JSON.stringify(report(xorC)));
+
+const bm = new Builder(3);
+const maj = bm.build([bm.or(bm.and(bm.input(0), bm.input(1)),
+                    bm.or(bm.and(bm.input(0), bm.input(2)), bm.and(bm.input(1), bm.input(2))))]);
+const majProof = proveEquivalent(maj, b => [(b[0] + b[1] + b[2]) >= 2 ? 1 : 0]);
+ok("majority-of-3 proven", majProof.ok, `${majProof.checked}/${majProof.total} inputs`);
+console.log("   ", JSON.stringify(report(maj)));
+
+const bad = new Builder(2);
+const wrong = bad.build([bad.and(bad.input(0), bad.input(1))]);
+const shouldFail = proveEquivalent(wrong, b => [b[0] ^ b[1]]);
+ok("a wrong circuit is actually caught", !shouldFail.ok, `${shouldFail.counterexamples.length} counterexamples found`);
+
+/* 5. the cost metric the protocol itself uses */
+H("5. Cost model  C = (nand + 6*latch) * max(depth,1)^3");
+const r = report(xorC);
+ok("cost equals area * depth^3", r.cost === r.area * Math.pow(Math.max(r.depth, 1), 3),
+   `${r.area} * ${r.depth}^3 = ${r.cost}`);
+const deep = new Builder(2);
+let acc = deep.input(0);
+for (let i = 0; i < 6; i++) acc = deep.not(acc);
+const chain6 = deep.build([acc]);
+const rd = report(chain6);
+ok("depth tracks the critical path", rd.depth >= 7, `depth=${rd.depth} cost=${rd.cost}`);
+
+/* 6. a latch circuit must stay simulable */
+H("6. Sequential behaviour (LATCH)");
+try {
+  const bl = new Builder(1);
+  const q = bl.latch(bl.input(0));
+  const seq = bl.build([q]);
+  let st = new Array(seq.nState).fill(0);
+  const seen = [];
+  for (const inp of [1, 0, 1, 1]) {
+    const r2 = simulate(seq, st, [inp]);
+    seen.push(r2.outputs[0]);
+    st = r2.nextState;
+  }
+  ok("latch output lags its input by one beat", seen.join("") === "0101", `observed ${seen.join("")}`);
+  console.log("   ", JSON.stringify(report(seq)));
+} catch (e) {
+  ok("latch simulation", false, e.message);
+}
+
+/* 7. would the chain accept a netlist we generated? */
+H("7. Dry-run tapeout() against X Layer mainnet (no funds spent)");
+try {
+  const fee = await tapeoutFee(TEST_CPU);
+  ok("TAPEOUT_FEE readable", fee > 0n, `${Number(fee) / 1e18} OKB`);
+  // tapeout() takes the bare record stream: nIn and nOut are separate arguments.
+  const bytes = encodeBody(xorC);
+  const res = await dryRunTapeout(TEST_CPU, bytes, xorC.nIn, xorC.nOut, FUNDED, fee);
+  ok("chain accepts our generated netlist", res.accepted,
+     res.accepted ? `${bytes.length} bytes on chain` : `rejected: ${res.reason}`);
+
+  ok("a whole .tapnet file is correctly refused",
+     !(await dryRunTapeout(TEST_CPU, encode(xorC), xorC.nIn, xorC.nOut, FUNDED, fee)).accepted,
+     "header bytes are not instructions");
+
+  const broken = encodeBody(xorC); broken[4] = 0xff; // point a NAND at a signal that cannot exist
+  const res2 = await dryRunTapeout(TEST_CPU, broken, xorC.nIn, xorC.nOut, FUNDED, fee);
+  ok("chain rejects a corrupted netlist", !res2.accepted, res2.reason || "");
+} catch (e) {
+  ok("dry-run", false, e.message);
+}
+
+console.log(`\n${"=".repeat(52)}\n  ${pass} passed, ${fail} failed\n${"=".repeat(52)}`);
+process.exit(fail ? 1 : 0);
