@@ -5,6 +5,13 @@
   "type": "module",
   "description": "An agent whose decision policy is a TapeOut circuit on X Layer, and which re-tapes itself.",
   "scripts": {
-    "validate": "node scripts/validate.mjs"
+    "start": "node server.mjs",
+    "build": "node scripts/build-ui.mjs",
+    "audit": "node scripts/audit.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node scripts/audit.mjs && node scripts/validate.mjs"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
