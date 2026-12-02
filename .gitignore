@@ -1,6 +1,5 @@
 node_modules/
 *.log
 scratch/
-# generated: calldata built from the current page, rebuilt on demand
 ui/deweb-txs.json
 ui/tapesend-txs.json
