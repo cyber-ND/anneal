@@ -4,7 +4,7 @@
 // same files the test suite runs; the only change is stripping module syntax so
 // they can be inlined. If the engine changes, the page changes with it, which is
 // the whole reason a visitor can be told the circuit on screen is genuine.
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -52,6 +52,11 @@ const dist = join(here, "../dist");
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 writeFileSync(join(dist, "index.html"), page);
+
+// The favicon is inlined in the page as a data URI, so the site stays one file
+// and needs no second request. This PNG is only for the places that refuse an
+// SVG: the iOS home screen, and link previews in chat apps.
+copyFileSync(join(here, "../brand/anneal-logo-256.png"), join(dist, "icon-256.png"));
 writeFileSync(join(dist, "_headers"), [
   "/*",
   "  X-Content-Type-Options: nosniff",

@@ -1,4 +1,21 @@
-<title>ANNEAL Console</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ANNEAL — an agent whose rulebook is public hardware</title>
+<meta name="description" content="A software agent whose decision policy is a logic circuit on X Layer. It watches real transactions, works out where its own rules are wrong, proves a better circuit over every possible input, and publishes a new generation of itself on chain.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 256 256%27%3E%3Crect width=%27256%27 height=%27256%27 rx=%2756%27 fill=%27%230B0F14%27/%3E%3Cg stroke=%27%23F2A73B%27 stroke-width=%2711%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M34 98h28M34 128h28M34 158h28%27/%3E%3Cpath d=%27M194 98h28M194 128h28M194 158h28%27/%3E%3Cpath d=%27M98 34v28M128 34v28M158 34v28%27/%3E%3Cpath d=%27M98 194v28M128 194v28M158 194v28%27/%3E%3C/g%3E%3Crect x=%2762%27 y=%2762%27 width=%27132%27 height=%27132%27 rx=%2716%27 fill=%27none%27 stroke=%27%23F2A73B%27 stroke-width=%2712%27/%3E%3Crect x=%27100%27 y=%27100%27 width=%2756%27 height=%2756%27 rx=%278%27 fill=%27%23F2A73B%27/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-256.png">
+<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ANNEAL — an agent whose rulebook is public hardware">
+<meta property="og:description" content="It watches X Layer, finds where its own policy is wrong, proves a better circuit over all 4,096 inputs, and tapes out a new generation of itself. Nobody approves anything.">
+<meta property="og:image" content="icon-256.png">
+<meta property="og:site_name" content="ANNEAL">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ANNEAL — an agent whose rulebook is public hardware">
+<meta name="twitter:description" content="It watches X Layer, finds where its own policy is wrong, proves a better circuit over all 4,096 inputs, and tapes out a new generation of itself.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
@@ -310,6 +327,22 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
 .yr{font-size:15px;color:var(--fg-2);padding:12px 14px;background:var(--panel-2);border-radius:var(--r-sm);line-height:1.5}
 .yr .b{font-weight:600;color:var(--bad)} .yr .a{font-weight:600;color:var(--good)}
 
+.onchain{padding:4px 22px 18px}
+.ocrow{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:14px 16px;margin-top:10px;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--panel-2);transition:border-color .2s var(--ease),transform .2s var(--ease);
+}
+.ocrow:hover{border-color:var(--accent-line);transform:translateY(-1px)}
+.ocrow .id{font-family:var(--mono);font-weight:600;color:var(--accent);font-size:15px}
+.ocrow .meta{font-size:14px;color:var(--muted)}
+.ocrow .ver{margin-left:auto;font-size:13px;font-weight:600}
+.ocrow .ver.y{color:var(--good)} .ocrow .ver.n{color:var(--bad)}
+.ocempty{
+  padding:18px 16px;margin-top:10px;border:1px dashed var(--line-2);border-radius:var(--r-sm);
+  color:var(--muted);font-size:15px;line-height:1.6;
+}
+
 /* chain strip in the header */
 .chainchip{
   display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);
@@ -434,6 +467,8 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
 
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} .reveal{opacity:1;transform:none} }
 </style>
+</head>
+<body>
 
 <header>
   <div class="wrap hrow">
@@ -476,7 +511,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   <div class="steps">
     <div class="step"><div class="num">1</div><h4>It watches</h4><p>Every transaction, and whether it succeeded. No human labels anything, and nothing is guessed.</p></div>
     <div class="step"><div class="num">2</div><h4>It finds its mistakes</h4><p>When a pattern keeps costing people money, it works out the rule behind it instead of memorising individual cases.</p></div>
-    <div class="step"><div class="num">3</div><h4>It proves, then publishes</h4><p>The new rule is checked against all 4,096 possible inputs, then written to the chain as a circuit. That costs 0.0013 OKB.</p></div>
+    <div class="step"><div class="num">3</div><h4>It proves, then publishes</h4><p>The new rule is checked against all 4,096 possible inputs before anything is spent, then written to the chain as a circuit for 0.0013 OKB. It signs that transaction itself.</p></div>
   </div>
 
   <div class="sechead" style="margin-top:78px">
@@ -569,17 +604,29 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
 <!-- ============ HISTORY ============ -->
 <section class="view" data-view="history" role="tabpanel" hidden>
   <span class="kicker"><span class="dot"></span>Three generations</span>
-  <h2 class="big">Every version it ever published.</h2>
-  <p class="lede">Generation 3 is the interesting one. It was no better at deciding, so there was no accuracy case for it at all. The agent published it because the same decisions ran on a circuit 42% cheaper.</p>
+  <h2 class="big">Every version it has designed.</h2>
+  <p class="lede">Generation 3 is the interesting one. It was no better at deciding, so there was no accuracy case for it at all. The agent chose it because the same decisions ran on a circuit 42% cheaper. Which of these are on X Layer, rather than only designed and proven, is read from the chain below and not asserted here.</p>
 
   <div class="card hoverable reveal" style="margin-top:38px">
+    <div class="cardhead"><h4>What is on chain right now</h4><div class="spacer"></div><span class="pill" id="ocStat">reading the chain</span></div>
+    <div class="readout">
+      <div><span class="k">Agent wallet</span><span class="v" id="ocAddr" style="font-size:15px">reading</span></div>
+      <div><span class="k">Balance</span><span class="v" id="ocBal">&mdash;</span></div>
+      <div><span class="k">Circuits it owns</span><span class="v" id="ocOwned">&mdash;</span></div>
+      <div class="spacer"></div>
+      <div style="text-align:right"><span class="k">Can it publish</span><span class="v" id="ocCan">&mdash;</span></div>
+    </div>
+    <div class="onchain" id="ocBody"></div>
+  </div>
+
+  <div class="card hoverable reveal" style="margin-top:22px">
     <div class="cardhead"><h4>How well it was doing, batch by batch</h4><div class="spacer"></div><span class="pill">scored before it learned from each batch</span></div>
     <canvas id="curve" height="300" aria-label="Value delivered per thousand transactions across 25 batches"></canvas>
   </div>
 
   <div class="card reveal tablewrap" style="margin-top:22px">
     <table>
-      <thead><tr><th>Version</th><th>Gates</th><th>Depth</th><th>Cost to run</th><th>Size on chain</th><th>Value per 1,000</th><th>Paid</th><th>Why it shipped</th></tr></thead>
+      <thead><tr><th>Version</th><th>Gates</th><th>Depth</th><th>Cost to run</th><th>Size on chain</th><th>Value per 1,000</th><th>Fee to publish</th><th>Why it shipped</th></tr></thead>
       <tbody id="lin"></tbody>
     </table>
   </div>
@@ -2086,7 +2133,7 @@ $("lin").innerHTML=D.generations.map(function(g,i){
    td("Version","<b>"+g.index+"</b>"+(liveRow?' <span class="pill accent" style="font-size:12px;padding:3px 9px">live</span>':''))+
    td("Gates",g.nand,"num")+ td("Depth",g.depth,"num")+ td("Cost to run",fmt(g.cost),"num")+
    td("Size on chain",g.bytes+" bytes","num")+ td("Value per 1,000",(g.utility===null?"n/a":g.utility.toFixed(2)),"num")+
-   td("Paid",(g.spentOKB?g.spentOKB.toFixed(4):"free"),"num")+ td("Why it shipped",g.reason,"why")+'</tr>';
+   td("Fee to publish",(g.spentOKB?g.spentOKB.toFixed(4):"free"),"num")+ td("Why it shipped",g.reason,"why")+'</tr>';
 }).join("");
 
 /* ===== rules ===== */
@@ -2150,6 +2197,131 @@ addEventListener("resize", function(){ if($("blockNo").textContent!=="connecting
   if(name){ el.textContent=name; el.href="https://tapekit.org/#"+name; }
   else { el.textContent="not yet on chain"; el.href="https://tapekit.org/"; }
 })();
+
+/* ===== what is on chain, read live =====
+   The table below is history this build was compiled with. THIS is the chain
+   itself: the page asks the processor which circuits the agent owns, pulls each
+   netlist back, and decodes it with the same engine that designed it. Nobody
+   has to take the build's word for anything, and when the agent publishes a
+   generation this panel fills in on its own, with no redeploy.
+
+   It is also the one panel allowed to say the unflattering thing. If the agent
+   has published nothing, this says so in as many words. A console that claimed
+   otherwise would be the exact failure the project exists to argue against. */
+var PROC="0x839bdd6fa7a66416a609a735e11de5411b98574e";
+var AGENT="0xa20720ce3f313bba2340502025db3267c2e299cc";
+var SEL_OWNER="0x6352211e", SEL_NETLIST="0x3fc4be56", SEL_NEXTID="0x61b8ce8c", SEL_FEE="0xadfb2b69";
+var SCAN_BACK=80;          // ids to look back through; ours are near the top
+var RPC_BATCH=10;          // the public node refuses more in one request
+
+function u256hex(n){ var h=n.toString(16); while(h.length<64) h="0"+h; return h; }
+function rpcBatch(reqs){
+  return fetch(RPC,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reqs)})
+    .then(function(r){ return r.json(); });
+}
+function ethCalls(items){
+  // items: [{to,data}]  ->  resolves to an array of results, null where it reverted
+  var out=new Array(items.length), chain=Promise.resolve();
+  for(var i=0;i<items.length;i+=RPC_BATCH){
+    (function(off){
+      chain=chain.then(function(){
+        var slice=items.slice(off,off+RPC_BATCH);
+        return rpcBatch(slice.map(function(it,j){
+          return {jsonrpc:"2.0",id:j,method:"eth_call",params:[it,"latest"]};
+        })).then(function(j){
+          (j||[]).forEach(function(r){ out[off+r.id]= r.error ? null : r.result; });
+        });
+      });
+    })(i);
+  }
+  return chain.then(function(){ return out; });
+}
+function bytesFromReturn(hex){
+  var h=(hex||"").replace(/^0x/,"");
+  if(h.length<128) return null;
+  var len=parseInt(h.slice(64,128),16);
+  var body=h.slice(128,128+len*2);
+  var b=new Uint8Array(len);
+  for(var i=0;i<len;i++) b[i]=parseInt(body.substr(i*2,2),16);
+  return b;
+}
+function short(a){ return a.slice(0,6)+"\u2026"+a.slice(-4); }
+
+function renderOnChain(found, fee){
+  var body=$("ocBody");
+  if(found.length===0){
+    body.innerHTML='<div class="ocempty"><b>Nothing yet.</b> The agent has not published a generation of itself to X Layer. '+
+      'Everything in the table below was designed and proven, but it lives in this build, not on the chain. '+
+      'The moment it tapes one out, it appears here on its own.</div>';
+    return;
+  }
+  body.innerHTML=found.map(function(c){
+    var r=c.circuit ? E.report(c.circuit) : null;
+    return '<div class="ocrow">'+
+      '<span class="id">circuit #'+c.id+'</span>'+
+      '<span class="meta">'+(r? r.nand+' gates, depth '+r.depth+', cost '+fmt(r.cost)+', '+c.bytes+' bytes' : 'netlist unreadable')+'</span>'+
+      '<span class="ver '+(c.ok?'y':'n')+'">'+(c.ok?'decodes cleanly':'does not decode')+'</span>'+
+    '</div>';
+  }).join("");
+}
+
+function scanChain(){
+  var stat=$("ocStat");
+  $("ocAddr").textContent=short(AGENT);
+  $("ocAddr").title=AGENT;
+
+  rpcBatch([
+    {jsonrpc:"2.0",id:0,method:"eth_call",params:[{to:PROC,data:SEL_NEXTID},"latest"]},
+    {jsonrpc:"2.0",id:1,method:"eth_getBalance",params:[AGENT,"latest"]},
+    {jsonrpc:"2.0",id:2,method:"eth_call",params:[{to:PROC,data:SEL_FEE},"latest"]}
+  ]).then(function(j){
+    var by={}; (j||[]).forEach(function(r){ by[r.id]=r.result; });
+    var next=parseInt(by[0],16), balWei=parseInt(by[1],16), fee=parseInt(by[2],16);
+    var bal=balWei/1e18, feeOkb=fee/1e18;
+
+    $("ocBal").textContent=bal.toFixed(4)+" OKB";
+    var can=balWei>=fee;
+    $("ocCan").textContent=can?"yes":"not funded";
+    $("ocCan").style.color=can?"var(--good)":"var(--warn)";
+
+    // Walk back from the newest circuit asking who owns each one. ownerOf
+    // reverts for ids that were never minted, which is an answer, not an error.
+    var ids=[], lo=Math.max(0,next-SCAN_BACK);
+    for(var id=next-1; id>=lo; id--) ids.push(id);
+    stat.textContent="checking "+ids.length+" circuits";
+
+    return ethCalls(ids.map(function(id){ return {to:PROC,data:SEL_OWNER+u256hex(id)}; }))
+      .then(function(owners){
+        var mine=[];
+        owners.forEach(function(res,k){
+          if(!res) return;
+          var owner="0x"+res.replace(/^0x/,"").slice(24);
+          if(owner.toLowerCase()===AGENT.toLowerCase()) mine.push(ids[k]);
+        });
+        $("ocOwned").textContent=String(mine.length);
+        if(mine.length===0){ stat.textContent="checked "+ids.length+" circuits"; renderOnChain([],feeOkb); return; }
+
+        return ethCalls(mine.map(function(id){ return {to:PROC,data:SEL_NETLIST+u256hex(id)}; }))
+          .then(function(nets){
+            var found=mine.map(function(id,k){
+              var bytes=bytesFromReturn(nets[k]);
+              var entry={id:id,bytes:bytes?bytes.length:0,ok:false,circuit:null};
+              if(bytes){
+                try{ entry.circuit=E.decodeBody(bytes, live.circuit.nIn, live.circuit.nOut); entry.ok=true; }catch(e){}
+              }
+              return entry;
+            });
+            stat.textContent="read from X Layer";
+            renderOnChain(found,feeOkb);
+          });
+      });
+  }).catch(function(){
+    $("ocStat").textContent="chain not reachable";
+    $("ocBody").innerHTML='<div class="ocempty">Could not reach X Layer just now. Nothing here is cached, so this panel shows nothing rather than something stale.</div>';
+  });
+}
+scanChain();
+setInterval(scanChain, 60000);
 
 /* ===== canvases ===== */
 var die=$("die"), dctx=die.getContext("2d");
@@ -2602,3 +2774,5 @@ if(reduce){ wave=maxD+2; aStep=D.search.length-1; draw(); }
 else requestAnimationFrame(frame);
 })();
 </script>
+</body>
+</html>
