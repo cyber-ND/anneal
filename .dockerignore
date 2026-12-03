@@ -3,3 +3,22 @@ node_modules
 *.log
 fixtures/
 scratch/
+
+# NOTHING THAT CAN SIGN GOES INTO AN IMAGE.
+#
+# The Dockerfile does `COPY . .`. RUNNING.md tells the operator to put their
+# private key in .env and then to build an image, so without these lines the
+# key ends up in a distributable layer, readable with `docker history` by
+# anyone who ever receives the image. Passing --env-file at run time does not
+# undo that: the copy already happened at build time.
+.env
+.env.*
+*.key
+*.pem
+keystore/
+wallet.json
+secrets/
+
+# the agent's own memory: block cursor, evidence, what it has minted.
+# Not secret, but it belongs to a deployment, not to an image.
+state/

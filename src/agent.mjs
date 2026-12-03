@@ -121,7 +121,11 @@ export class Anneal {
       return { promote: true, reason: `${this.opts.utilityName} +${show(g)}${note}` };
     }
     if (g >= 0 && p.costGain >= this.opts.costGainIfTied) {
-      return { promote: true, reason: `same ${this.opts.utilityName}, ${(p.costGain * 100).toFixed(0)}% cheaper circuit` };
+      // "no measurable loss", not "same decisions". These circuits are NOT
+      // equivalent: they are tied on the evidence seen so far and one is
+      // cheaper. Over the whole dataset generation 2 and 3 disagree on 448 of
+      // 4,096 input patterns. The gate is right; the old wording was not.
+      return { promote: true, reason: `no measurable loss of ${this.opts.utilityName}, ${(p.costGain * 100).toFixed(0)}% cheaper circuit` };
     }
     if (g < 0) {
       return { promote: false, reason: `would lose ${show(-g)} of ${this.opts.utilityName}` };

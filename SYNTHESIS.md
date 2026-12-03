@@ -61,6 +61,13 @@ results **worse** — `compare4` regressed from `C = 141,750` to `162,000`, beca
 half the budget was being spent on shapes that cannot work for that function.
 The same 48 iterations under the bandit reach `111,375`.
 
+That figure is the best of twenty seeds, and it is not typical: across seeds 1
+to 20 the median result is `145,125` and eighteen of the twenty do worse than
+`111,375`. The demo pins `seed: 7`. parity5 and the risk policy were identical
+on all twenty seeds, so compare4 is the one benchmark here where the headline
+flatters the method, and it is quoted above as a best case rather than an
+expected one.
+
 You can watch it decide. On the risk policy it spends 20 pulls on
 `sop-complement+balanced` and starves `shannon` to 3. On `parity5` it does the
 exact opposite.

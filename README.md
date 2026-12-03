@@ -11,7 +11,7 @@ No dependencies anywhere. `node_modules` is empty and stays that way.
 ## Run it
 
 ```bash
-node scripts/audit.mjs          # 70 checks, including the ABI encoders
+node scripts/audit.mjs          # 117 checks, including the ABI encoders and the signer
 node scripts/validate.mjs       # 18 checks against X Layer mainnet
 node scripts/synth-demo.mjs     # synthesis benchmark, every circuit proven
 node scripts/chain-demo.mjs     # the agent on 36,320 real transactions
@@ -29,9 +29,15 @@ node ui/serve.mjs               # preview at http://localhost:8731
 | `ui/` | The console. `app.html` is the template, `index.html` is built. |
 | `fixtures/` | 36,320 real X Layer transactions, so every result reproduces offline. |
 
-`src/` has no imports from `node:`, which is enforced by the fact that the page
-bundles it unchanged. The audit checks that the bundle and the modules produce
-identical circuits.
+The **engine** — the eleven modules the page bundles, listed in
+`scripts/build-ui.mjs` — has no imports from `node:` and runs unchanged in both
+Node and the browser. The audit enforces that, and also checks that the bundle
+and the modules produce identical circuits.
+
+The rest of `src/` is deliberately not portable and is deliberately not bundled:
+`secp256k1.mjs` uses `node:crypto` for HMAC, and `wallet.mjs`, `chain.mjs` and
+`feed.mjs` exist to sign and to talk to a node. **Nothing that can sign ever
+reaches the browser**, and the audit checks that too.
 
 ## Results
 
@@ -63,7 +69,7 @@ node scripts/deweb-publish.mjs --container 0x...   # the page, on chain
 node scripts/announce.mjs --processor 0x... --id 1 --to 0x...   # the changelog
 ```
 
-The console is 4 chunks, 5 transactions, about **0.000330 OKB**. Names on X Layer
+The console is 7 chunks, 8 transactions, about **0.000705 OKB** (run `node scripts/deweb-publish.mjs` for today's figure; it grows with the page). Names on X Layer
 currently cost nothing: `DomainBinding.monthlyFee()` returns zero.
 
 ## Deploying

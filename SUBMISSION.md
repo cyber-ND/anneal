@@ -85,7 +85,7 @@ moment reality moves, and someone has to notice.
 - **The PoD cost metric** — synthesis optimises `C = (g + 6s)·d³`, TapeOut's own
   definition of a good circuit, not ours.
 - **DeWEB / TapeKit** — `scripts/deweb-publish.mjs` prepares the five
-  transactions (~0.000330 OKB) that put the console on chain.
+  transactions (~0.000705 OKB) that put the console on chain.
 - **TapeSend** — `scripts/announce.mjs` builds the on-chain changelog messages.
 
 ## Team background **[YOU]**

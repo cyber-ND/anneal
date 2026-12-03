@@ -48,7 +48,11 @@ export function decode(input) {
  */
 export function decodeBody(input, nIn, nOut) {
   const b = input instanceof Uint8Array ? input : new Uint8Array(input);
-  if (nIn > MAX_PINS || nOut < 1 || nOut > MAX_PINS) {
+  // Integer checks first. Every comparison against NaN is false, so
+  // `nOut < 1 || nOut > MAX_PINS` waves NaN straight through and the circuit
+  // comes out with nSignals = NaN instead of an error.
+  if (!Number.isInteger(nIn) || !Number.isInteger(nOut) ||
+      nIn < 0 || nIn > MAX_PINS || nOut < 1 || nOut > MAX_PINS) {
     throw new Error(`tapnet: bad pin counts nIn=${nIn} nOut=${nOut}`);
   }
 

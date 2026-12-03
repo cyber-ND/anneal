@@ -13,9 +13,11 @@ Everything except the final broadcast:
 node scripts/run-agent.mjs --once
 ```
 
-It reads real blocks, learns, proposes a generation, proves it differs from the
-live one, and asks the contract whether the netlist would be accepted. Then it
-stops, because it cannot sign. This is the right way to watch it work.
+Works on a fresh clone with nothing configured: it defaults to the open
+`OnlyTestXLayer` processor. It reads real blocks, learns, proposes a generation,
+proves it differs from the live one, and asks the contract whether the netlist
+would be accepted. Then it stops, because it cannot sign. This is the right way
+to watch it work.
 
 ## With a key
 
@@ -37,7 +39,7 @@ Three things stand between "autonomous" and "a bug that empties a wallet".
 | Guard | What it does |
 |---|---|
 | `--live` | Required to broadcast. Without it, everything runs for real except the last step. |
-| `--max-spend` | Hard cap in OKB across the life of the state file. Default 0.02. |
+| `--max-spend` | Hard cap in OKB across the life of the state file. Default 0.02. A value that is not a number makes it refuse to start, rather than silently disabling the cap. |
 | `eth_call` first | Every tape-out is simulated before it is sent, so a netlist the contract would reject costs nothing to discover. |
 
 The runner also refuses to start if the key in `.env` controls a different
@@ -65,6 +67,11 @@ features like "this contract has reverted before" are worth nothing to an agent
 that forgets every address on restart.
 
 ## As a service
+
+`.dockerignore` excludes `.env` and every other file that could sign. Check it
+is still there before you build: the Dockerfile copies the whole tree, so a key
+that is not excluded ends up inside the image and `--env-file` at run time does
+not undo that. `node scripts/audit.mjs` fails if those lines go missing.
 
 ```
 docker build -t anneal:latest .

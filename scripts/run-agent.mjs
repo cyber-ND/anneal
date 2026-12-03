@@ -29,6 +29,7 @@ import { Anneal } from "../src/agent.mjs";
 import { decodeBody, encodeBody } from "../src/tapnet.mjs";
 import { report } from "../src/cost.mjs";
 import { proveSame } from "../src/verify.mjs";
+import { flag as hasFlag, opt as argOpt, num as argNum, withinBudget } from "../src/guards.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -36,16 +37,24 @@ const STATE = join(root, "state", "agent.json");
 
 /* ---- arguments ---- */
 const argv = process.argv.slice(2);
-const flag = n => argv.includes(n);
-const opt = (n, d) => { const i = argv.indexOf(n); return i > 0 && argv[i + 1] ? argv[i + 1] : d; };
+const flag = n => hasFlag(argv, n);
+const opt = (n, d) => argOpt(argv, n, d);
 
-const LIVE = flag("--live");
-const ONCE = flag("--once");
-const INTERVAL = Number(opt("--interval", 300)) * 1000;   // seconds between cycles
-const BLOCKS = Number(opt("--blocks", 400));              // most blocks to read per cycle
-const CONFIRM = Number(opt("--confirmations", 12));       // stay clear of the unsettled tip
-const MAX_SPEND = Number(opt("--max-spend", 0.02));       // OKB, total, for the life of this state file
-const PENALTY = Number(opt("--penalty", 5));
+let LIVE, ONCE, INTERVAL, BLOCKS, CONFIRM, MAX_SPEND, PENALTY;
+try {
+  LIVE = flag("--live");
+  ONCE = flag("--once");
+  INTERVAL = argNum(argv, "--interval", 300) * 1000;   // seconds between cycles
+  BLOCKS = argNum(argv, "--blocks", 400);              // most blocks to read per cycle
+  CONFIRM = argNum(argv, "--confirmations", 12);       // stay clear of the unsettled tip
+  MAX_SPEND = argNum(argv, "--max-spend", 0.02);       // OKB, total, for the life of this state file
+  PENALTY = argNum(argv, "--penalty", 5);
+} catch (e) {
+  // Refusing to start beats starting with a guard that silently does nothing.
+  console.error(e.message);
+  process.exit(1);
+}
+if (MAX_SPEND <= 0 && LIVE) { console.error("--max-spend must be positive when running --live"); process.exit(1); }
 
 /* ---- environment ---- */
 function loadEnv() {
@@ -58,9 +67,12 @@ function loadEnv() {
 }
 loadEnv();
 
-const PROCESSOR = (opt("--processor", process.env.ANNEAL_PROCESSOR) || "").toLowerCase();
+// OnlyTestXLayer, open to anyone. A fresh clone has no .env, and the whole
+// point of a read-only run is that it works with nothing configured.
+const TEST_PROCESSOR = "0x839bdd6fa7a66416a609a735e11de5411b98574e";
+const PROCESSOR = (opt("--processor", process.env.ANNEAL_PROCESSOR) || TEST_PROCESSOR).toLowerCase();
 if (!/^0x[0-9a-f]{40}$/.test(PROCESSOR)) {
-  console.error("no processor. Set ANNEAL_PROCESSOR in .env or pass --processor 0x...");
+  console.error(`not an address: ${PROCESSOR}. Set ANNEAL_PROCESSOR in .env or pass --processor 0x...`);
   process.exit(1);
 }
 
@@ -155,8 +167,8 @@ async function tapeOut(circuit, st) {
   const fee = await tapeoutFee(PROCESSOR);
   const feeOKB = okb(fee);
 
-  if (st.spent + feeOKB > MAX_SPEND) {
-    log(`REFUSING to tape out: ${(st.spent + feeOKB).toFixed(4)} OKB would pass the ${MAX_SPEND} OKB cap.`);
+  if (!withinBudget(st.spent, feeOKB, MAX_SPEND)) {
+    log(`REFUSING to tape out: ${st.spent} + ${feeOKB} OKB against a cap of ${MAX_SPEND} OKB.`);
     return null;
   }
 
@@ -237,9 +249,16 @@ async function cycle(st) {
     // The agent already proved the candidate against its truth tables. Prove it
     // again here, against the circuit it is replacing, before any money moves.
     const prev = st.agent.generations[st.agent.generations.length - 2];
+    // proveSame returns { ok, checked, total, counterexamples }. An earlier
+    // version read `same.same`, which does not exist, so this guard was always
+    // undefined and never fired: an advertised check that did nothing, and a
+    // log line that was not a measurement.
     const same = proveSame(prev.circuit, g.circuit);
-    log(`differs from generation ${prev.index} on ${same.same ? "no" : "some"} inputs${same.same ? " (identical behaviour, not worth publishing)" : ""}`);
-    if (same.same) { st.agent.generations.pop(); persist(st); return; }
+    if (same.ok) {
+      log(`identical to generation ${prev.index} on all ${same.total} inputs, so there is nothing to publish`);
+      st.agent.generations.pop(); persist(st); return;
+    }
+    log(`differs from generation ${prev.index} on ${same.counterexamples.length > 0 ? "at least " + same.counterexamples.length : "some"} of ${same.total} inputs`);
 
     const res = await tapeOut(g.circuit, st);
     if (res && res.id !== undefined && !res.simulated && !res.unfunded) {

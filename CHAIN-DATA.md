@@ -34,7 +34,7 @@ selector failing often, is the destination new.
 
 The historical ones are where a benchmark usually quietly cheats. They are
 computed from the running counters **as they stood before each transaction**,
-then the counters are updated. `scripts/leakage-check.mjs` proves it rather than
+then the counters are updated. `scripts/leakage-check.mjs` proves it for the five history features rather than
 asserting it: features computed over the first K transactions are byte-identical
 to features computed over the whole file and truncated to K, at six different
 values of K. If any feature looked ahead — a global revert rate, a destination's
@@ -125,6 +125,21 @@ by this run.
 ```bash
 node scripts/harvest.mjs 1500     # re-harvest (the window will differ)
 node scripts/leakage-check.mjs    # prove the features are causal
+
+### What that proof does not cover
+
+The test works by replaying a prefix of the data and checking that every
+observation comes out identical to the full pass. That catches any feature
+built from a counter that ran ahead of the decision. It cannot catch
+`to-contract`, because `feed.mjs` resolves `eth_getCode(to, "latest")` once at
+harvest time and bakes the answer into every row, so the value is the same in
+both passes by construction.
+
+Measured, not hand-waved: of the 217 destinations labelled as contracts in this
+window, 2 had no code at the first block of the window. That is 3 rows out of
+36,320, or 0.008%. Real, and small enough not to move any figure here, but it
+is a hole in the proof and not in the data. `to-contract` also fires on 99.6%
+of rows, so it carries almost no information either way.
 node scripts/chain-demo.mjs       # run the agent on the saved dataset
 ```
 

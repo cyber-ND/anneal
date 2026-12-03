@@ -18,6 +18,7 @@ import { extract, Extractor, netBenefit, N_FEATURES } from "../src/xlayer-featur
 import { keccak256, keccakHex, utf8 } from "../src/keccak.mjs";
 import { encode as rlp, toMinimal } from "../src/rlp.mjs";
 import { toPrivateKey, addressOf, checksum, signTransaction, TRANSFER_TOPIC } from "../src/wallet.mjs";
+import { flag as gFlag, opt as gOpt, num as gNum, withinBudget } from "../src/guards.mjs";
 import { encodeBytesArg, decodeBytesReturn, u256 } from "../src/chain.mjs";
 import { encodeSend, endpointId } from "./announce.mjs";
 import { encodePutFile, encodeAppend, encodeFallback } from "./deweb-publish.mjs";
@@ -455,6 +456,120 @@ H("14. The stateful extractor matches the one-shot path");
   const amnesiac = new Extractor().push(more).map(o => o.input);
   ok("a forgetful extractor really would decide differently",
      JSON.stringify(amnesiac) !== JSON.stringify(resumed.push(more).map(o => o.input)));
+}
+
+/* ---------- 15. the guards on the money path ----------
+   This section exists because an outside review found two defects here and the
+   suite had nothing to say about either: the only untested file in the project
+   was the only one that decides whether to spend. */
+H("15. The guards that stand between the agent and a drained wallet");
+{
+  // A flag in position 0 is a real position. Testing `i > 0` silently ignored
+  // it and used the default: asking for a cap of 0.0001 quietly gave you 0.02.
+  ok("a flag given first is not ignored", gNum(["--max-spend", "0.0001", "--live"], "--max-spend", 0.02) === 0.0001);
+  ok("a flag given later still works", gNum(["--live", "--max-spend", "0.0001"], "--max-spend", 0.02) === 0.0001);
+  ok("an absent flag falls back", gNum(["--live"], "--max-spend", 0.02) === 0.02);
+
+  // Number("abc") is NaN and every comparison with NaN is false, so a typo did
+  // not just get ignored, it switched the cap off completely.
+  let threw = false;
+  try { gNum(["--max-spend", "abc"], "--max-spend", 0.02); } catch { threw = true; }
+  ok("a non-numeric value is refused, not turned into NaN", threw);
+
+  // `--live --max-spend` with nothing after it must not read "--live" as a value.
+  ok("a missing value falls back rather than eating the next flag",
+     gOpt(["--max-spend", "--live"], "--max-spend", "0.02") === "0.02");
+  ok("flag detection works", gFlag(["--once", "--live"], "--live") && !gFlag(["--once"], "--live"));
+
+  // The budget test must FAIL CLOSED. Written as `spent + fee > cap` it returns
+  // false for any NaN operand, which permits the spend.
+  ok("budget allows a spend inside the cap", withinBudget(0.001, 0.0013, 0.02));
+  ok("budget refuses a spend over the cap", !withinBudget(0.0199, 0.0013, 0.02));
+  ok("budget refuses when the cap is NaN", !withinBudget(0.13, 0.0013, NaN));
+  ok("budget refuses when the running total is NaN", !withinBudget(NaN, 0.0013, 0.02));
+  ok("budget refuses when the fee is NaN", !withinBudget(0.001, NaN, 0.02));
+  ok("budget refuses a negative cap", !withinBudget(0, 0.0013, -1));
+
+  // proveSame's shape, pinned. The runner's difference check read `same.same`,
+  // a key that has never existed, so an advertised guard was always undefined.
+  const bx = new (await import("../src/tapnet.mjs")).Builder(3);
+  const same1 = bx.build([bx.and(bx.input(0), bx.input(1))]);
+  const by = new (await import("../src/tapnet.mjs")).Builder(3);
+  const same2 = by.build([by.and(by.input(1), by.input(0))]);
+  const bz = new (await import("../src/tapnet.mjs")).Builder(3);
+  const other = bz.build([bz.or(bz.input(0), bz.input(1))]);
+
+  const r1 = proveSame(same1, same2), r2 = proveSame(same1, other);
+  ok("proveSame reports equivalence through .ok", r1.ok === true && r2.ok === false);
+  ok("proveSame has no .same key, so nothing may read one",
+     !("same" in r1), "the runner's guard used to test exactly this");
+  ok("proveSame names a counterexample when they differ", r2.counterexamples.length > 0);
+  ok("proveSame checks the whole input space", r1.total === 8 && r1.checked === 8);
+}
+
+/* ---------- 16. nothing that can sign may reach a build artefact ---------- */
+H("16. A key cannot leak through the image");
+{
+  const di = readFileSync(new URL("../.dockerignore", import.meta.url), "utf8");
+  const gi = readFileSync(new URL("../.gitignore", import.meta.url), "utf8");
+  const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
+
+  // The Dockerfile copies the whole tree. RUNNING.md tells the operator to put
+  // a key in .env and then build an image, so without this the key ends up in
+  // a distributable layer that --env-file at run time cannot undo.
+  const copiesAll = /COPY\s+\.\s+\./.test(dockerfile);
+  const secrets = [".env", "*.key", "*.pem", "keystore/", "wallet.json", "secrets/"];
+  // Whole lines, not substrings. Written as `.includes(".env")` this passed
+  // even with the .env line deleted, because the file still contained ".env.*".
+  // A test that cannot fail is worse than no test: it reports safety it has
+  // not checked. Found by deleting the line and watching it pass anyway.
+  const lines = t => t.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+  const diLines = lines(di), giLines = lines(gi);
+  const missingFromDocker = secrets.filter(x => !diLines.includes(x));
+  ok(`.dockerignore excludes everything that can sign (${secrets.length} patterns)`,
+     !copiesAll || missingFromDocker.length === 0,
+     missingFromDocker.length ? "MISSING: " + missingFromDocker.join(", ") : "");
+
+  const missingFromGit = secrets.filter(x => !giLines.includes(x));
+  ok("gitignore excludes everything that can sign", missingFromGit.length === 0,
+     missingFromGit.length ? "MISSING: " + missingFromGit.join(", ") : "");
+  ok(".env.example carries no actual key",
+     /ANNEAL_PRIVATE_KEY=\s*$/m.test(readFileSync(new URL("../.env.example", import.meta.url), "utf8")));
+}
+
+/* ---------- 17. the engine is portable, and the signer never ships ---------- */
+H("17. What goes to the browser, and what must not");
+{
+  const build = readFileSync(new URL("./build-ui.mjs", import.meta.url), "utf8");
+  const listed = (build.match(/const MODULES = \[([\s\S]*?)\]/) || [, ""])[1];
+  const bundled = [...listed.matchAll(/"([^"]+\.mjs)"/g)].map(m => m[1]);
+
+  // The README says the engine runs unchanged in Node and the browser. That is
+  // only true if nothing in it reaches for a Node builtin, and it was claimed
+  // to be "enforced by the fact that the page bundles it" — which enforces
+  // nothing, because the page bundles 11 of 18 modules. So enforce it here.
+  const impure = bundled.filter(m =>
+    /from\s+["']node:/.test(readFileSync(new URL("../src/" + m, import.meta.url), "utf8")));
+  ok(`every bundled module is free of node: imports (${bundled.length} modules)`,
+     impure.length === 0, impure.length ? "NOT PORTABLE: " + impure.join(", ") : bundled.join(", "));
+
+  // And the other direction, which matters more: the page is served to the
+  // public, so nothing capable of producing a signature may be inside it.
+  const page = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
+  const forbidden = ["secp256k1", "createHmac", "signTransaction", "toPrivateKey", "ANNEAL_PRIVATE_KEY", "eth_sendRawTransaction"];
+  const leaked = forbidden.filter(x => page.includes(x));
+  ok(`the published page contains nothing that can sign (${forbidden.length} markers)`,
+     leaked.length === 0, leaked.length ? "LEAKED: " + leaked.join(", ") : "");
+
+  // Pin counts that are not integers must be refused, not propagated. NaN
+  // slipped through every range check and produced a circuit with nSignals NaN.
+  const junkPins = [[NaN, 1], [1, NaN], [1.5, 1], [1, 0], [-1, 1], [Infinity, 1]];
+  ok(`non-integer or out-of-range pin counts are refused (${junkPins.length} forms)`,
+     junkPins.every(([i, o]) => { try { T.decodeBody(new Uint8Array(0), i, o); return false; } catch { return true; } }));
+
+  const signers = ["secp256k1.mjs", "wallet.mjs"];
+  ok("the signing modules are not in the bundle list",
+     signers.every(m => !bundled.includes(m)), signers.join(", "));
 }
 
 console.log(`\n${"=".repeat(56)}\n  ${pass} passed, ${fail} failed\n${"=".repeat(56)}`);
