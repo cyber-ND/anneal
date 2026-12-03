@@ -15,3 +15,6 @@ ui/tapesend-txs.json
 keystore/
 wallet.json
 secrets/
+
+# live agent state: block cursor, evidence, and what it has minted
+state/

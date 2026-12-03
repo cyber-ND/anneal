@@ -14,7 +14,10 @@ import { tableFrom } from "../src/boolean.mjs";
 import { search, searchIter, matches } from "../src/search.mjs";
 import { EvidenceStore } from "../src/evidence.mjs";
 import { induce } from "../src/induce.mjs";
-import { extract, netBenefit, N_FEATURES } from "../src/xlayer-features.mjs";
+import { extract, Extractor, netBenefit, N_FEATURES } from "../src/xlayer-features.mjs";
+import { keccak256, keccakHex, utf8 } from "../src/keccak.mjs";
+import { encode as rlp, toMinimal } from "../src/rlp.mjs";
+import { toPrivateKey, addressOf, checksum, signTransaction, TRANSFER_TOPIC } from "../src/wallet.mjs";
 import { encodeBytesArg, decodeBytesReturn, u256 } from "../src/chain.mjs";
 import { encodeSend, endpointId } from "./announce.mjs";
 import { encodePutFile, encodeAppend, encodeFallback } from "./deweb-publish.mjs";
@@ -335,6 +338,123 @@ H("12. Rendered output");
 
   // The die separates inputs from gates by that same boundary.
   ok("inputs sort below gates", sample.base > 2 && sample.nSignals > sample.base);
+}
+
+/* ---------- 13. the signing stack ----------
+   This is the only code in the project that can move money, and a fault in it
+   is not a wrong answer on a screen: it is a transaction that cannot be
+   recalled. Every piece is checked against a published vector, never against
+   its own output. */
+H("13. Hashing, encoding and signing, against published vectors");
+{
+  // keccak256 is NOT sha3-256. Node ships the latter; using it would produce
+  // hashes that look plausible and verify nowhere.
+  const vectors = [
+    ["", "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"],
+    ["abc", "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45"],
+    ["hello", "1c8aff950685c2ed4bc3174f3472287b56d9517b9c948127319a09a7a36deac8"],
+  ];
+  ok("keccak256 matches its published vectors",
+     vectors.every(([m, h]) => keccakHex(utf8(m)) === h));
+
+  // Independent confirmation of the selectors: these were originally read off
+  // the live contracts, and are now re-derived from the signatures by hash.
+  const sels = { "tapeout(bytes,uint32,uint32)": "7bd3ac1d", "nextId()": "61b8ce8c",
+                 "TAPEOUT_FEE()": "adfb2b69", "eval(uint256,bytes)": "934d06ea",
+                 "ownerOf(uint256)": "6352211e" };
+  const derived = Object.entries(sels).filter(([sig, want]) => keccakHex(utf8(sig)).slice(0, 8) === want);
+  ok(`every on-chain selector re-derives from its signature (${derived.length}/5)`, derived.length === 5);
+
+  ok("the ERC-721 Transfer topic is right",
+     TRANSFER_TOPIC === "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef");
+
+  // RLP: zero is the EMPTY string, not 0x00. Encoding it as a byte yields a
+  // transaction that is well formed, hashes differently, and is simply rejected.
+  ok("RLP encodes zero as the empty string", toMinimal(0).length === 0);
+  ok("RLP integers carry no leading zero", toMinimal(1024)[0] === 4 && toMinimal(1024).length === 2);
+  ok("RLP short list framing", rlp([Uint8Array.of(1), Uint8Array.of(2)])[0] === 0xc2);
+  {
+    // The long-form threshold: 55 bytes is short, 56 is long.
+    const short = rlp(new Uint8Array(55)), long = rlp(new Uint8Array(56));
+    ok("RLP switches to long form at 56 bytes", short[0] === 0x80 + 55 && long[0] === 0xb8 && long[1] === 56);
+  }
+
+  // Two address vectors. The second is the smallest valid key, which catches
+  // any padding fault in the public-key derivation.
+  const k46 = toPrivateKey("0x" + "46".repeat(32));
+  ok("address derives from a key", addressOf(k46) === "0x9d8a62f656a8d1615c1294fd71e9cfb3e4855a4f");
+  ok("address derives for key = 1",
+     addressOf(toPrivateKey("0x" + "00".repeat(31) + "01")) === "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf");
+  ok("EIP-55 checksum casing", checksum("0x9d8a62f656a8d1615c1294fd71e9cfb3e4855a4f") === "0x9d8A62f656a8d1615C1294fd71e9CFb3E4855A4F");
+
+  // The whole stack at once: the signed transaction published in EIP-155.
+  // Matching it byte for byte exercises keccak, RLP, the curve, the RFC 6979
+  // nonce, the low-s rule and the v encoding together. Nothing short of all of
+  // them being right produces this string.
+  const signed = signTransaction({
+    nonce: 9, gasPrice: 20000000000n, gas: 21000,
+    to: "0x3535353535353535353535353535353535353535",
+    value: 1000000000000000000n, data: "0x",
+  }, k46, 1);
+  ok("the EIP-155 reference transaction signs byte for byte",
+     signed.raw === "0xf86c098504a817c800825208943535353535353535353535353535353535353535880de0b6b3a7640000" +
+                    "8025a028ef61340bd939bc2195fe537567866003e1a15d3c71ff63e1590620aa636276" +
+                    "a067cbe9d8997f761aecb703304b3800ccf555c9f3dc64214b297fb1966a3b6d83");
+  ok("v carries the chain id", signed.v === 37n);
+
+  // Deterministic nonces: the same key and message must always give the same
+  // signature. A nonce that varies would mean it is coming from somewhere it
+  // should not, and a repeated one across different messages leaks the key.
+  const again = signTransaction({ nonce: 9, gasPrice: 20000000000n, gas: 21000, to: "0x3535353535353535353535353535353535353535", value: 1000000000000000000n, data: "0x" }, k46, 1);
+  ok("signing is deterministic", again.raw === signed.raw);
+
+  const other = signTransaction({ nonce: 10, gasPrice: 20000000000n, gas: 21000, to: "0x3535353535353535353535353535353535353535", value: 1000000000000000000n, data: "0x" }, k46, 1);
+  ok("a different message gives a different nonce", other.r !== signed.r);
+
+  // s must sit in the lower half of the curve order. Both s and N-s verify, so
+  // a chain accepting either would let one transaction have two hashes.
+  const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+  ok("s is canonical (lower half of the order)", signed.s <= N / 2n && other.s <= N / 2n);
+
+  // A chain id in the payload is what stops an X Layer signature being replayed
+  // on Base, which runs the same contracts at the same addresses.
+  ok("the same transaction signs differently per chain",
+     signTransaction({ nonce: 9, gasPrice: 20000000000n, gas: 21000, to: "0x3535353535353535353535353535353535353535", value: 1000000000000000000n, data: "0x" }, k46, 196).raw !== signed.raw);
+
+  // Keys that cannot be valid must be refused loudly, not used.
+  const refuses = [["", "empty"], ["0x00", "too short"], ["0x" + "00".repeat(32), "zero"],
+                   ["0x" + "ff".repeat(32), "above the curve order"], ["0xzz" + "00".repeat(31), "not hex"]];
+  ok(`invalid private keys are refused (${refuses.length} forms)`,
+     refuses.every(([k]) => { try { toPrivateKey(k); return false; } catch { return true; } }));
+}
+
+/* ---------- 14. the live extractor keeps its memory ---------- */
+H("14. The stateful extractor matches the one-shot path");
+{
+  const rows = readFileSync(new URL("../fixtures/xlayer-txs.jsonl", import.meta.url), "utf8")
+    .trim().split("\n").slice(0, 6000).map(l => JSON.parse(l));
+
+  const oneShot = extract(rows);
+  const live = new Extractor();
+  let batched = [];
+  for (let i = 0; i < rows.length; i += 500) batched = batched.concat(live.push(rows.slice(i, i + 500)));
+
+  // A live agent sees traffic in batches minutes apart. If batching changed
+  // what it sees, every offline result would be a result about a different
+  // agent than the one that actually runs.
+  ok("batched observations equal the one-shot pass",
+     batched.length === oneShot.length && batched.every((o, i) => o.input === oneShot[i].input && o.label === oneShot[i].label));
+
+  const resumed = Extractor.fromJSON(JSON.parse(JSON.stringify(live.toJSON())));
+  const more = rows.slice(0, 200);
+  ok("history survives a restart",
+     JSON.stringify(resumed.push(more).map(o => o.input)) === JSON.stringify(Extractor.fromJSON(live.toJSON()).push(more).map(o => o.input)));
+
+  // Restarting with no memory is the failure this is guarding against: the
+  // counters are what make "this contract has reverted before" possible.
+  const amnesiac = new Extractor().push(more).map(o => o.input);
+  ok("a forgetful extractor really would decide differently",
+     JSON.stringify(amnesiac) !== JSON.stringify(resumed.push(more).map(o => o.input)));
 }
 
 console.log(`\n${"=".repeat(56)}\n  ${pass} passed, ${fail} failed\n${"=".repeat(56)}`);
