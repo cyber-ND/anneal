@@ -29,7 +29,7 @@ Fields marked **[YOU]** are facts about you that I should not invent.
 >
 > On 36,320 real X Layer transactions, labelled by `receipt.status` rather than
 > by us, it stops 86.8% of failing transactions while blocking 0.60% of good
-> traffic, across three generations costing 0.0026 OKB in total.
+> traffic, across three generations. Publishing all three costs 0.0039 OKB, which has not been spent yet: the console reads the chain and says so itself.
 
 ## What challenges are you solving?
 

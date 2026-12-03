@@ -39,8 +39,9 @@ identical circuits.
 |---|---|
 | Failed transactions it would have stopped | 1,660 of 1,912 (86.8%) |
 | Good transactions it got in the way of | 208 (0.60%) |
-| Versions published | 3 |
-| Total spent | 0.0026 OKB |
+| Generations designed and proven | 3 |
+| Generations on chain | 0 (the wallet is not funded yet) |
+| What publishing all three would cost | 0.0039 OKB |
 | Live netlist | 98 bytes |
 
 Read [CHAIN-DATA.md](CHAIN-DATA.md) for what is wrong with those figures. The

@@ -10,12 +10,14 @@
 <meta name="theme-color" content="#FBFAF8" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ANNEAL — an agent whose rulebook is public hardware">
-<meta property="og:description" content="It watches X Layer, finds where its own policy is wrong, proves a better circuit over all 4,096 inputs, and tapes out a new generation of itself. Nobody approves anything.">
-<meta property="og:image" content="icon-256.png">
+<meta property="og:description" content="Its decision policy is a NAND circuit, minted as an ERC-721 on X Layer. It watches real traffic, finds where its own rules are wrong, proves a better circuit over all 4,096 inputs, and tapes out a new generation of itself.">
+<meta property="og:url" content="https://anneal.brainycyber.com/">
+<meta property="og:image" content="https://anneal.brainycyber.com/icon-256.png">
+<meta property="og:image:alt" content="The ANNEAL mark: a logic die with its pins.">
 <meta property="og:site_name" content="ANNEAL">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="ANNEAL — an agent whose rulebook is public hardware">
-<meta name="twitter:description" content="It watches X Layer, finds where its own policy is wrong, proves a better circuit over all 4,096 inputs, and tapes out a new generation of itself.">
+<meta name="twitter:description" content="Its decision policy is a NAND circuit on X Layer. It finds where its own rules are wrong, proves a better circuit over all 4,096 inputs, and publishes a new generation of itself.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
@@ -30,10 +32,10 @@
   --accent-line:color-mix(in srgb, var(--accent) 38%, transparent);
 
   --bg:#faf9f7; --panel:#ffffff; --panel-2:#f4f2ee; --raise:#ffffff;
-  --line:#e6e2da; --line-2:#d3cdc1;
+  --line:#e6e2da; --line-2:#979085;
   --fg:#17191b; --fg-2:#3f4347; --muted:#676b70; --dim:#6f6f6b;
   --good:#15724a; --warn:#9a5a08; --bad:#b32f45;
-  --grid:#ebe8e1;
+  --grid:#ada99e;
   --shadow:0 1px 2px rgba(20,18,14,.05), 0 8px 24px -12px rgba(20,18,14,.14);
   --shadow-up:0 2px 4px rgba(20,18,14,.06), 0 18px 40px -16px rgba(20,18,14,.22);
 
@@ -54,10 +56,10 @@
   :root:not([data-theme="light"]){
     --accent:var(--a-d);
     --bg:#080a0e; --panel:#10151c; --panel-2:#161d26; --raise:#141b24;
-    --line:#1e2730; --line-2:#2d3945;
+    --line:#1e2730; --line-2:#53677b;
     --fg:#e6edf4; --fg-2:#c2ccd6; --muted:#8e9caa; --dim:#7d8a99;
     --good:#45e0a0; --warn:#f5b254; --bad:#ff6b88;
-    --grid:#161d26;
+    --grid:#475362;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
     --shadow-up:0 2px 6px rgba(0,0,0,.5), 0 22px 48px -18px rgba(0,0,0,.85);
     color-scheme:dark;
@@ -66,10 +68,10 @@
 :root[data-theme="dark"]{
   --accent:var(--a-d);
   --bg:#080a0e; --panel:#10151c; --panel-2:#161d26; --raise:#141b24;
-  --line:#1e2730; --line-2:#2d3945;
+  --line:#1e2730; --line-2:#53677b;
   --fg:#e6edf4; --fg-2:#c2ccd6; --muted:#8e9caa; --dim:#7d8a99;
   --good:#45e0a0; --warn:#f5b254; --bad:#ff6b88;
-  --grid:#161d26;
+  --grid:#475362;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
   --shadow-up:0 2px 6px rgba(0,0,0,.5), 0 22px 48px -18px rgba(0,0,0,.85);
   color-scheme:dark;
@@ -252,7 +254,16 @@ canvas{display:block;width:100%;max-width:100%}
 .frow .res.bad{color:var(--warn);font-weight:500}
 
 /* table */
-.tablewrap{overflow-x:auto}
+.tablewrap::after{
+  content:"";position:absolute;top:0;right:0;bottom:0;width:38px;pointer-events:none;
+  background:linear-gradient(to right,transparent,var(--panel));opacity:0;transition:opacity .2s var(--ease);
+}
+.tablewrap.clipped::after{opacity:1}
+.scrollhint{
+  display:none;padding:0 22px 16px;margin:0;font-size:13.5px;color:var(--muted);
+}
+.tablewrap.clipped .scrollhint{display:block}
+.tablewrap{overflow-x:auto;position:relative}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;font-weight:600;color:var(--muted);padding:16px 20px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:16px 20px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -306,6 +317,20 @@ td.why{white-space:normal;color:var(--muted);font-size:14.5px;min-width:200px}
 .caveat p{margin:0;font-size:15.5px;color:var(--muted);line-height:1.6}
 
 footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--muted);font-size:14.5px;display:flex;gap:28px;flex-wrap:wrap}
+
+.stale{opacity:.38;transition:opacity .18s var(--ease)}
+.stale *{pointer-events:none}
+.recalc{
+  display:flex;align-items:center;gap:10px;padding:18px 22px;
+  font-size:14.5px;color:var(--muted);
+}
+.recalc .spin{
+  width:13px;height:13px;border-radius:50%;flex:none;
+  border:2px solid var(--line-2);border-top-color:var(--accent);
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){ .recalc .spin{animation:none} }
 
 /* the dial */
 .dial{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:38px}
@@ -501,9 +526,10 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
 
 <!-- ============ OVERVIEW ============ -->
 <section class="view" data-view="overview" role="tabpanel">
-  <span class="kicker"><span class="dot"></span>Live on X Layer</span>
+  <span class="kicker"><span class="dot"></span><span id="heroState">Reading X Layer</span></span>
   <h2 class="big">An agent whose rulebook is <b>public hardware</b>, and which rewrites it when the evidence says it is wrong.</h2>
   <p class="lede">Most software decides things behind a closed door. This one publishes its rulebook to the blockchain as a circuit, so anyone can read it, run it for free, and check it was followed.</p>
+  <p class="sub">A rulebook here is a <b>TapeOut circuit</b>: a netlist of NAND gates, minted as an ERC-721 token on X Layer, that anyone can run for free with a single read. The processor it is minted on is <a href="https://www.okx.com/web3/explorer/xlayer/address/0x839bdd6fa7a66416a609a735e11de5411b98574e" target="_blank" rel="noopener"><code>OnlyTestXLayer</code></a>, and this page reads it live.</p>
   <p class="sub">Every figure on this page came from <b id="txCount">0</b> real transactions on X Layer. The outcome is taken straight from the chain: the transaction either worked, or it failed and burned its gas. The agent started with no rulebook at all.</p>
 
   <div class="stats" id="stats"></div>
@@ -511,7 +537,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   <div class="steps">
     <div class="step"><div class="num">1</div><h4>It watches</h4><p>Every transaction, and whether it succeeded. No human labels anything, and nothing is guessed.</p></div>
     <div class="step"><div class="num">2</div><h4>It finds its mistakes</h4><p>When a pattern keeps costing people money, it works out the rule behind it instead of memorising individual cases.</p></div>
-    <div class="step"><div class="num">3</div><h4>It proves, then publishes</h4><p>The new rule is checked against all 4,096 possible inputs before anything is spent, then written to the chain as a circuit for 0.0013 OKB. It signs that transaction itself.</p></div>
+    <div class="step"><div class="num">3</div><h4>It proves, then publishes</h4><p>The new rule is checked against all 4,096 possible inputs before anything is spent, then written to the chain as a circuit for 0.0013 OKB. It signs that transaction itself, with no human in the loop.</p></div>
   </div>
 
   <div class="sechead" style="margin-top:78px">
@@ -529,7 +555,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
     </div>
     <div class="card" style="display:flex;flex-direction:column">
       <div class="cardhead"><h4>The rulebook it writes for you</h4><div class="spacer"></div><span class="pill" id="yourBadge">yours</span></div>
-      <div class="result" id="yourResult"></div>
+      <div class="result" id="yourResult" aria-live="polite" aria-busy="false"></div>
       <div style="padding:20px 22px;flex:1 1 auto">
         <div class="yourrules" id="yourRules"></div>
       </div>
@@ -552,7 +578,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
 <section class="view" data-view="policy" role="tabpanel" hidden>
   <span class="kicker"><span class="dot"></span>Generation <span id="kGen">3</span></span>
   <h2 class="big">The rulebook, running.</h2>
-  <p class="lede">This is the real circuit, read back from the blockchain and run here in your browser. Real transactions flow through it from left to right, and the verdict on the right is what it decided.</p>
+  <p class="lede">This is the real circuit, decoded from the same netlist bytes a TapeOut processor stores and run here in your browser. Real transactions flow through it from left to right, and the verdict on the right is what it decided.</p>
 
   <div class="cols reveal" style="margin-top:38px">
     <div class="card hoverable">
@@ -629,6 +655,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
       <thead><tr><th>Version</th><th>Gates</th><th>Depth</th><th>Cost to run</th><th>Size on chain</th><th>Value per 1,000</th><th>Fee to publish</th><th>Why it shipped</th></tr></thead>
       <tbody id="lin"></tbody>
     </table>
+    <p class="scrollhint">Scroll the table sideways to see why each version shipped.</p>
   </div>
 </section>
 
@@ -640,10 +667,10 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   <div class="rulegrid reveal" id="rules" style="margin-top:38px"></div>
 
   <div class="sechead" style="margin-top:72px"><h3 class="sec">Generation 2 against generation 3</h3>
-    <p class="sub">The actual gates, decoded from the bytes each version stores on the blockchain. Red was removed, green was added.</p></div>
+    <p class="sub">The actual gates, decoded from each version’s netlist bytes. Red was removed, green was added.</p></div>
   <div class="card reveal">
     <div class="cardhead"><h4>Gate by gate</h4><div class="spacer"></div><span class="pill" id="diffStat">cost</span></div>
-    <div class="diff"><div><div class="lbl">Generation 2</div><pre id="d2"></pre></div><div><div class="lbl">Generation 3, live now</div><pre id="d3"></pre></div></div>
+    <div class="diff"><div><div class="lbl">Generation 2</div><pre id="d2"></pre></div><div><div class="lbl">Generation 3, current</div><pre id="d3"></pre></div></div>
   </div>
 </section>
 
@@ -2086,7 +2113,7 @@ function show(name){
   setMenu(false);           // a phone menu that stays open after a choice is a bug
   if(location.hash.slice(1)!==name) history.replaceState(null,"","#"+name);
   window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
-  requestAnimationFrame(function(){ sizeAll(); revealIn(); });
+  requestAnimationFrame(function(){ sizeAll(); revealIn(); markClipped(); });
 }
 addEventListener("hashchange",function(){
   var h=location.hash.slice(1);
@@ -2100,7 +2127,7 @@ var STATS=[
   {k:"Failed transactions it would have stopped",v:D.final.catchRate,dec:1,suffix:"%",n:fmt(D.final.caught)+" of "+fmt(D.final.reverts),hero:true},
   {k:"Good transactions it got in the way of",v:D.final.falseBlockRate,dec:2,suffix:"%",n:fmt(D.final.fblock)+" of them"},
   {k:"Real transactions examined",v:D.dataset.transactions,dec:0,suffix:"",n:D.dataset.revertRate+"% of them failed"},
-  {k:"Total it spent on itself",v:D.final.spentOKB,dec:4,suffix:" OKB",n:(D.generations.length-1)+" versions published"}
+  {k:"What publishing itself costs",v:D.final.spentOKB,dec:4,suffix:" OKB",n:"<span id=\"spendNote\">checking the chain</span>"}
 ];
 function group(n,dec){
   var p=n.toFixed(dec).split(".");
@@ -2198,6 +2225,23 @@ addEventListener("resize", function(){ if($("blockNo").textContent!=="connecting
   else { el.textContent="not yet on chain"; el.href="https://tapekit.org/"; }
 })();
 
+/* A table wide enough to clip loses its last column in silence, and here that
+   column is the agent's own reasoning. Mark it so the edge fades and the hint
+   appears, and re-check whenever the width changes. */
+function markClipped(){
+  [].forEach.call(document.querySelectorAll(".tablewrap"),function(w){
+    var t=w.querySelector("table");
+    w.classList.toggle("clipped", !!t && t.scrollWidth > w.clientWidth + 2);
+  });
+}
+addEventListener("resize", markClipped);
+// show() measures in the frame it switches views, which is before the webfont
+// has swapped in. The table is narrower then than it will be a moment later, so
+// the check has to run again once the real metrics exist.
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(markClipped);
+addEventListener("load", markClipped);
+setTimeout(markClipped, 1200);
+
 /* ===== what is on chain, read live =====
    The table below is history this build was compiled with. THIS is the chain
    itself: the page asks the processor which circuits the agent owns, pulls each
@@ -2211,7 +2255,11 @@ addEventListener("resize", function(){ if($("blockNo").textContent!=="connecting
 var PROC="0x839bdd6fa7a66416a609a735e11de5411b98574e";
 var AGENT="0xa20720ce3f313bba2340502025db3267c2e299cc";
 var SEL_OWNER="0x6352211e", SEL_NETLIST="0x3fc4be56", SEL_NEXTID="0x61b8ce8c", SEL_FEE="0xadfb2b69";
-var SCAN_BACK=80;          // ids to look back through; ours are near the top
+var SCAN_BACK=40;          // ids to look back through; ours are the newest.
+                           // Each batch of 10 is one request against a public
+                           // endpoint, and a judging panel may all open this at
+                           // once, so this is kept as small as it can be while
+                           // still covering everything the agent could mint.
 var RPC_BATCH=10;          // the public node refuses more in one request
 
 function u256hex(n){ var h=n.toString(16); while(h.length<64) h="0"+h; return h; }
@@ -2265,6 +2313,21 @@ function renderOnChain(found, fee){
   }).join("");
 }
 
+/* One source of truth for "is any of this actually on chain", shared by the
+   hero badge, the spend tile and the History panel. Five surfaces used to
+   answer that question separately and only one of them asked the chain. */
+function setPublished(owned, nextId){
+  var hero=$("heroState"), note=$("spendNote");
+  if(owned>0){
+    if(hero) hero.textContent=owned+(owned===1?" generation":" generations")+" live on X Layer";
+    if(note) note.textContent=owned+(owned===1?" generation":" generations")+" on chain";
+  }else{
+    if(hero) hero.textContent="Designed and proven. Not on chain yet.";
+    if(note) note.textContent="nothing published yet, so nothing paid";
+  }
+  if(typeof nextId==="number" && $("ocStat")) $("ocStat").title="processor has minted "+nextId+" circuits in total";
+}
+
 function scanChain(){
   var stat=$("ocStat");
   $("ocAddr").textContent=short(AGENT);
@@ -2299,6 +2362,7 @@ function scanChain(){
           if(owner.toLowerCase()===AGENT.toLowerCase()) mine.push(ids[k]);
         });
         $("ocOwned").textContent=String(mine.length);
+        setPublished(mine.length, next);
         if(mine.length===0){ stat.textContent="checked "+ids.length+" circuits"; renderOnChain([],feeOkb); return; }
 
         return ethCalls(mine.map(function(id){ return {to:PROC,data:SEL_NETLIST+u256hex(id)}; }))
@@ -2317,6 +2381,9 @@ function scanChain(){
       });
   }).catch(function(){
     $("ocStat").textContent="chain not reachable";
+    var hero=$("heroState"), note=$("spendNote");
+    if(hero) hero.textContent="X Layer not reachable";
+    if(note) note.textContent="could not check the chain";
     $("ocBody").innerHTML='<div class="ocempty">Could not reach X Layer just now. Nothing here is cached, so this panel shows nothing rather than something stale.</div>';
   });
 }
@@ -2619,17 +2686,41 @@ function runDial(k){
   $("working").textContent="Looking for rules in 36,320 transactions...";
   $("prog").style.width="0%";
 
+  // Everything on screen now describes the PREVIOUS setting. Say so, and dim
+  // it, before doing any work: a panel that quietly shows last answer's numbers
+  // under this answer's heading looks like the page contradicting itself, which
+  // on a page about trustworthiness is the worst possible bug.
+  var res=$("yourResult"), rules=$("yourRules");
+  res.setAttribute("aria-busy","true");
+  res.classList.add("stale"); rules.classList.add("stale");
+  $("yourBadge").textContent="recomputing";
+
+  var token={};
+  dialRun=token;
+  setTimeout(function(){ if(dialRun===token) step2(); }, 0);
+
+  // Named settle(), not finish(): runDial already has a finish(v) that renders
+  // the result. Two functions called finish in one scope is how a working page
+  // becomes a silently broken one.
+  function settle(){
+    res.setAttribute("aria-busy","false");
+    res.classList.remove("stale"); rules.classList.remove("stale");
+  }
+
+  function step2(){
   var base=baseCircuit();
   var ind;
   try{
     ind = E.induce(base, EV, { minSupport:25, minHits:10, minPrecision:minPrecision, maxLits:4, maxRules:6 });
-  }catch(err){ $("working").textContent="Could not induce rules: "+err.message; return; }
+  }catch(err){ $("working").textContent="Could not induce rules: "+err.message; $("yourBadge").textContent="yours"; settle(); return; }
 
   if(!ind.rules.length){
     $("yourResult").innerHTML="";
     $("yourRules").innerHTML='<div class="yr">At '+k+'&times;, no rule is reliable enough to be worth keeping. The agent would leave every transaction alone, which is the honest answer rather than a cautious-looking one.</div>';
     $("working").textContent="Done. No rule clears the bar.";
     $("prog").style.width="100%";
+    $("yourBadge").textContent="yours";
+    settle();
     return;
   }
 
@@ -2640,8 +2731,6 @@ function runDial(k){
   // progress bar, which was a mistake: browsers stop frames in a hidden tab and
   // clamp timers there, so the panel could sit on "Designing..." indefinitely.
   // A tenth of a second of work does not need scheduling, only a paint first.
-  var token={};
-  dialRun=token;
   $("prog").style.width="35%";
   setTimeout(function(){
     if(dialRun!==token) return;        // a newer run has taken over
@@ -2651,6 +2740,8 @@ function runDial(k){
     }catch(err){
       $("working").textContent="Search failed: "+err.message;
       $("prog").style.width="100%";
+      $("yourBadge").textContent="yours";
+      settle();
       return;
     }
     finish(last);
@@ -2658,7 +2749,8 @@ function runDial(k){
 
   function finish(v){
     $("prog").style.width="100%";
-    if(!v){ $("working").textContent="No candidate passed verification."; return; }
+    settle();
+    if(!v){ $("working").textContent="No candidate passed verification."; $("yourBadge").textContent="yours"; return; }
     var c=v.result.best.circuit;
     var sc=scoreCircuit(c,k);
     var shipped=scoreCircuit(live.circuit,k);
@@ -2685,6 +2777,7 @@ function runDial(k){
   }
   function cell(k2,v,colour){
     return '<div class="rcell"><span class="k">'+k2+'</span><span class="v"'+(colour?' style="color:'+colour+'"':'')+'>'+v+'</span></div>';
+  }
   }
 }
 
