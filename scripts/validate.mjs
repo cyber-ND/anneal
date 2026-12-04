@@ -43,7 +43,14 @@ ok("re-encode is byte-identical to the original", identical, `${re.length} vs ${
 H("3. Local simulator vs on-chain eval()");
 try {
   const n = await nextId(TEST_CPU);
-  ok("processor reachable", n > 0, `OnlyTestXLayer nextId=${n}`);
+  ok("processor reachable", n > 0, `OnlyTestXLayer has minted ${n} circuits`);
+
+  // nextId() is a count, not a next index. Prove it rather than trusting the
+  // name: the circuit at id n must exist, and the one at n+1 must not.
+  const exists = async id => { try { await call(TEST_CPU, SEL.ownerOf + u256(id)); return true; } catch { return false; } };
+  const [atN, beyond, atZero] = await Promise.all([exists(n), exists(n + 1), exists(0)]);
+  ok("ids run 1..nextId() inclusive, so nextId() is a count",
+     atN && !beyond && !atZero, `id ${n} exists, ${n + 1} does not, 0 does not`);
 
   let circuits = 0, comparisons = 0;
   const problems = [];

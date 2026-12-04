@@ -12,7 +12,8 @@ No dependencies anywhere. `node_modules` is empty and stays that way.
 
 ```bash
 node scripts/audit.mjs          # 129 checks, including the ABI encoders and the signer
-node scripts/validate.mjs       # 22 checks against X Layer mainnet
+node scripts/validate.mjs       # 23 checks against X Layer mainnet
+node scripts/publish-lineage.mjs # tape out the designed generations (dry by default)
 node scripts/synth-demo.mjs     # synthesis benchmark, every circuit proven
 node scripts/chain-demo.mjs     # the agent on 36,320 real transactions
 node scripts/leakage-check.mjs  # proves no feature sees the future
@@ -47,8 +48,8 @@ reaches the browser**, and the audit checks that too.
 | Failed transactions it would have stopped | 1,660 of 1,912 (86.8%) |
 | Good transactions it got in the way of | 208 (0.60%) |
 | Generations designed and proven | 3 |
-| Generations on chain | 0 (see [TRANSISTORS.md](TRANSISTORS.md)) |
-| What publishing all three would cost | 0.0039 OKB, plus 30 transistors |
+| Generations on chain | **3**, circuits #1–#3 on [`0x40Da653a117849622de158a74a3D9DFD27C66E4a`](https://www.okx.com/web3/explorer/xlayer/address/0x40da653a117849622de158a74a3d9dfd27c66e4a) |
+| What publishing all three cost | 0.003915 OKB and 30 transistors |
 | Live netlist | 98 bytes |
 
 Read [CHAIN-DATA.md](CHAIN-DATA.md) for what is wrong with those figures. The

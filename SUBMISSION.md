@@ -98,8 +98,14 @@ anything that makes the circuit work credible. Keep it short and concrete.
 **No circuit of ours exists on X Layer yet.** Every tape-out so far has been a
 dry run: free, and they prove the netlists are accepted, but nothing is minted.
 
-The pitch says the agent publishes generations of itself. A judge who checks will
-find none, and that is the weakest point in the submission by a distance.
+The pitch says the agent publishes generations of itself, and it now does.
+Three generations are on chain as circuits #1, #2 and #3 of processor
+**ANNEAL** (`0x40Da653a117849622de158a74a3D9DFD27C66E4a`), which the agent issued and
+stocked itself. The console reads them live; it is not quoting a file.
+
+The netlists on chain are byte-identical to the ones designed offline, and the
+contract's own `eval(id, bytes)` agrees with our simulator on every input
+sampled. Anyone can check both without spending anything.
 
 Fixing it needs an X Layer wallet with two kinds of funds, and finding the
 second one took a day. Three generations cost **0.0039 OKB** in fees, well under

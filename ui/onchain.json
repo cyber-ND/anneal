@@ -1,0 +1,22 @@
+{
+  "processor": "0x40da653a117849622de158a74a3d9dfd27c66e4a",
+  "owner": "0x7898596d10d14A85F4915F04850c869165d3a288",
+  "publishedAt": "2026-12-04T10:25:03.760Z",
+  "circuits": [
+    {
+      "index": 1,
+      "id": 1,
+      "tx": "0x7c6755b7fa6b18a407fc865951027e1a014fc95a7c54da78ec72d267d1708441"
+    },
+    {
+      "index": 2,
+      "id": 2,
+      "tx": "0xe62ef465ede24749276e3b0351e1f732e47615b996663f40fad6d2bda0a0a01c"
+    },
+    {
+      "index": 3,
+      "id": 3,
+      "tx": "0xcc84705fe3cce0ce3363e0ae2d8138d5c60161b74b28dbf5e6d3e893512531e9"
+    }
+  ]
+}

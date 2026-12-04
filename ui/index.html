@@ -529,7 +529,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   <span class="kicker"><span class="dot"></span><span id="heroState">Reading X Layer</span></span>
   <h2 class="big">An agent whose rulebook is <b>public hardware</b>, and which rewrites it when the evidence says it is wrong.</h2>
   <p class="lede">Most software decides things behind a closed door. This one publishes its rulebook to the blockchain as a circuit, so anyone can read it, run it for free, and check it was followed.</p>
-  <p class="sub">A rulebook here is a <b>TapeOut circuit</b>: a netlist of NAND gates, minted as an ERC-721 token on X Layer, that anyone can run for free with a single read. The processor it is minted on is <a href="https://www.okx.com/web3/explorer/xlayer/address/0x839bdd6fa7a66416a609a735e11de5411b98574e" target="_blank" rel="noopener"><code>OnlyTestXLayer</code></a>, and this page reads it live.</p>
+  <p class="sub">A rulebook here is a <b>TapeOut circuit</b>: a netlist of NAND gates, minted as an ERC-721 token on X Layer, that anyone can run for free with a single read. The processor it is minted on is <a href="https://www.okx.com/web3/explorer/xlayer/address/0x40da653a117849622de158a74a3d9dfd27c66e4a" target="_blank" rel="noopener"><code>ANNEAL</code></a>, which the agent issued and stocked itself, and this page reads it live.</p>
   <p class="sub">Every figure on this page came from <b id="txCount">0</b> real transactions on X Layer. The outcome is taken straight from the chain: the transaction either worked, or it failed and burned its gas. The agent started with no rulebook at all.</p>
 
   <div class="stats" id="stats"></div>
@@ -2256,8 +2256,8 @@ setTimeout(markClipped, 1200);
    It is also the one panel allowed to say the unflattering thing. If the agent
    has published nothing, this says so in as many words. A console that claimed
    otherwise would be the exact failure the project exists to argue against. */
-var PROC="0x839bdd6fa7a66416a609a735e11de5411b98574e";
-var AGENT="0xa20720ce3f313bba2340502025db3267c2e299cc";
+var PROC="0x40da653a117849622de158a74a3d9dfd27c66e4a";   // ANNEAL, the agent's own processor
+var AGENT="0x7898596d10d14a85f4915f04850c869165d3a288";
 var SEL_OWNER="0x6352211e", SEL_NETLIST="0x3fc4be56", SEL_NEXTID="0x61b8ce8c", SEL_FEE="0xadfb2b69";
 var SCAN_BACK=40;          // ids to look back through; ours are the newest.
                            // Each batch of 10 is one request against a public
@@ -2353,8 +2353,13 @@ function scanChain(){
 
     // Walk back from the newest circuit asking who owns each one. ownerOf
     // reverts for ids that were never minted, which is an answer, not an error.
-    var ids=[], lo=Math.max(0,next-SCAN_BACK);
-    for(var id=next-1; id>=lo; id--) ids.push(id);
+    //
+    // The contract calls this function nextId(), but it returns the COUNT and
+    // ids run 1..count inclusive — id 0 never exists. Starting at next-1 cost
+    // us the newest circuit and spent a call on id 0, and the newest circuit is
+    // the one that matters: it is the policy currently live.
+    var ids=[], lo=Math.max(1,next-SCAN_BACK+1);
+    for(var id=next; id>=lo; id--) ids.push(id);
     stat.textContent="checking "+ids.length+" circuits";
 
     return ethCalls(ids.map(function(id){ return {to:PROC,data:SEL_OWNER+u256hex(id)}; }))

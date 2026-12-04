@@ -22,7 +22,7 @@ export const SEL = {
   evalBytes: "934d06ea",   // eval(uint256,bytes)
   tapeout: "7bd3ac1d",     // tapeout(bytes,uint32,uint32)
   circuitInfo: "084d60f1", // circuitInfo(uint256)
-  nextId: "61b8ce8c",      // nextId()
+  nextId: "61b8ce8c",      // nextId() — misnamed: returns the COUNT, and ids run 1..count
   ownerOf: "6352211e",     // ownerOf(uint256)
   name: "06fdde03",        // name()
   cpuCount: "a94da8a7",    // cpuCount()
@@ -101,7 +101,16 @@ export async function circuitInfo(processor, id) {
 export const getNetlist = async (processor, id) =>
   decodeBytesReturn(await call(processor, SEL.netlist + u256(id)));
 
-export const nextId = async processor => Number(BigInt(await call(processor, SEL.nextId)));
+/**
+ * How many circuits a processor has minted.
+ *
+ * The contract's own name for this is nextId(), which is wrong in a way that
+ * costs you the newest circuit: ids start at 1 and run up to and INCLUDING
+ * this number. Treating it as an exclusive bound silently hides whichever
+ * circuit was taped out most recently — the live one.
+ */
+export const circuitCount = async processor => Number(BigInt(await call(processor, SEL.nextId)));
+export const nextId = circuitCount;   // the old name, kept so callers still work
 export const tapeoutFee = async processor => BigInt(await call(processor, SEL.tapeoutFee));
 
 /**
