@@ -498,6 +498,10 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
 .ocmark.no{color:var(--muted)}
 .benchnote{margin:14px 2px 0;font-size:14px;line-height:1.62;color:var(--muted)}
 .benchnote b{color:var(--fg);font-weight:600}
+.ocnew{margin:0 0 16px;padding:14px 16px;border-radius:12px;font-size:14px;line-height:1.62;
+  color:var(--muted);background:color-mix(in srgb,var(--good) 9%,transparent);
+  border:1px solid color-mix(in srgb,var(--good) 28%,transparent)}
+.ocnew b{color:var(--fg);font-weight:600}
 </style>
 </head>
 <body>
@@ -2362,7 +2366,19 @@ function renderOnChain(found, fee){
       'The moment it tapes one out, it appears here on its own.</div>';
     return;
   }
-  body.innerHTML=found.map(function(c){
+  // A circuit the chain has and this build does not is the whole claim of the
+  // project, demonstrated rather than asserted: nobody rebuilt the page for it.
+  var known={}; D.generations.forEach(function(g){ known[g.netlist]=1; });
+  var novel=found.filter(function(c){ return c.hex && !known[c.hex]; });
+  var lead="";
+  if(novel.length){
+    lead='<div class="ocnew"><b>'+novel.length+' circuit'+(novel.length>1?"s":"")+
+      ' here '+(novel.length>1?"were":"was")+' taped out after this page was built.</b> '+
+      'Nobody deployed anything for '+(novel.length>1?"them":"it")+' &mdash; the agent decided, proved it on all 4,096 inputs, '+
+      'paid the fee and published. This panel reads the chain, so '+(novel.length>1?"they appear":"it appears")+' without a rebuild. '+
+      'The table below is the lineage frozen into this build, which is why '+(novel.length>1?"they are":"it is")+' not in it.</div>';
+  }
+  body.innerHTML=lead+found.map(function(c){
     var r=c.circuit ? E.report(c.circuit) : null;
     return '<div class="ocrow">'+
       '<span class="id">circuit #'+c.id+'</span>'+
