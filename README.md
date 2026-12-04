@@ -12,7 +12,7 @@ No dependencies anywhere. `node_modules` is empty and stays that way.
 
 ```bash
 node scripts/audit.mjs          # 128 checks, including the ABI encoders and the signer
-node scripts/validate.mjs       # 18 checks against X Layer mainnet
+node scripts/validate.mjs       # 22 checks against X Layer mainnet
 node scripts/synth-demo.mjs     # synthesis benchmark, every circuit proven
 node scripts/chain-demo.mjs     # the agent on 36,320 real transactions
 node scripts/leakage-check.mjs  # proves no feature sees the future

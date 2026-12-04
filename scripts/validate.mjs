@@ -7,7 +7,8 @@ import { decode, encode, encodeBody, decodeBody, Builder, OP } from "../src/tapn
 import { evaluate, simulate, truthTable, bitsOf, packBits, unpackBits } from "../src/sim.mjs";
 import { report, cost, criticalDepth } from "../src/cost.mjs";
 import { proveEquivalent, proveSame } from "../src/verify.mjs";
-import { evalOnChain, nextId, tapeoutFee, dryRunTapeout, getNetlist, circuitInfo, XLAYER } from "../src/chain.mjs";
+import { evalOnChain, nextId, tapeoutFee, dryRunTapeout, getNetlist, circuitInfo, XLAYER, call, rpc, u256, SEL } from "../src/chain.mjs";
+import { TSEL, mintData, neededFromRevert, usd } from "../src/transistors.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TCT1 = "0x0e91460d6823c711643e650a9a4c0cc21de41614"; // TapeCode-Test1, X Layer
@@ -152,6 +153,51 @@ try {
   ok("chain rejects a corrupted netlist", !res2.accepted, res2.reason || "");
 } catch (e) {
   ok("dry-run", false, e.message);
+}
+
+/* 8. the processor we publish to, and the one we simulate on */
+H("8. Transistors, and why one simulation runs somewhere else");
+try {
+  const TARGET = (process.env.ANNEAL_PROCESSOR || "0xe438c515597a446f305ce52d5aa240ca00db2143").toLowerCase();
+  const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
+
+  // The runner asks "is this netlist valid?" on TEST_CPU and publishes to
+  // TARGET. That is only honest if the two run the same code.
+  const implOf = async cpu => {
+    const slot = await rpc("eth_getStorageAt", [cpu, BEACON_SLOT, "latest"]);
+    if (!BigInt(slot)) return null;
+    return ("0x" + (await call("0x" + slot.slice(26), "5c60da1b")).slice(26)).toLowerCase();
+  };
+  const [a, b] = await Promise.all([implOf(TEST_CPU), implOf(TARGET)]);
+  ok("the simulation processor and the publishing one run the same implementation",
+     a !== null && a === b, a === b ? a : `${a} vs ${b}`);
+
+  const token = "0x" + (await call(TARGET, TSEL.transistors)).slice(26);
+  const [minted, cap] = await Promise.all([
+    call(token, TSEL.minted).then(v => BigInt(v)),
+    call(token, TSEL.supplyCap).then(v => BigInt(v)),
+  ]);
+  ok("the target processor still has transistors to sell", cap > minted,
+     `${cap - minted} of ${cap} unsold`);
+
+  // The price is read from the revert, never hardcoded. If that stops working
+  // the agent would mint blind, so check the mechanism itself still reports.
+  let needed = null;
+  await rpc("eth_call", [{ from: FUNDED, to: token, data: mintData(0, 1) }, "latest"])
+    .then(() => { needed = 0n; })
+    .catch(e => { needed = neededFromRevert(e.data); });
+  ok("the mint price is readable from the chain's own revert",
+     needed !== null, needed === null ? "could not decode" : `${usd(needed)} USD\u20ae0 flat`);
+
+  // And the thing that blocked this project for a day: our own balance.
+  const ME = (process.env.ANNEAL_ADDRESS || "").toLowerCase();
+  if (ME) {
+    const held = BigInt(await call(token, TSEL.balanceOf + u256(BigInt(ME)) + u256(0)));
+    ok("the agent's transistor balance is readable", true,
+       `${held} held; 30 are needed for three generations`);
+  }
+} catch (e) {
+  ok("transistor checks", false, e.message);
 }
 
 console.log(`\n${"=".repeat(52)}\n  ${pass} passed, ${fail} failed\n${"=".repeat(52)}`);

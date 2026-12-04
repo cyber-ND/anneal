@@ -28,9 +28,10 @@ to watch it work.
 3. Fund the wallet on X Layer (chain 196) with **two** things:
    - about 0.05 OKB, for the 0.0013 OKB tape-out fee and gas;
    - about 2 USD₮0 (`0x779ded0c9e1022225f8e0630b35a9b54be713736`), which buys
-     the transistors `tapeout()` burns. One dollar is usually the whole
-     remaining supply of a processor. [TRANSISTORS.md](TRANSISTORS.md) explains
-     why this is not optional and not documented anywhere else.
+     the transistors `tapeout()` burns. One dollar buys the whole remaining
+     supply of the processor this is set up for, which is Darwin
+     (`0xe438c515…`). [TRANSISTORS.md](TRANSISTORS.md) explains why this is not
+     optional and is documented nowhere else.
 4. Buy the transistors once:
 
 ```

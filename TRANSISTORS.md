@@ -34,6 +34,38 @@ Flat-per-call is worth reading twice. On a processor whose creator left
 call — 9,985 transistors on one we checked, 998,622 on another. ANNEAL's three
 generations burn 30 between them.
 
+## Which processor ANNEAL uses
+
+**Darwin**, `0xe438c515597a446f305ce52d5aa240ca00db2143`. Renting beats issuing:
+one dollar against ten, for a difference that does not show up in the circuits.
+
+It was picked on three readings, not on the name. Its creator left `mintPrice()`
+at zero, so the only charge is the protocol's flat dollar. 979,650 of its
+1,000,000 transistors are unsold, which is 32,000 times what three generations
+burn. And twelve circuits are already taped out on it, which is more than any
+other open processor had — a processor nobody uses is a processor that might be
+abandoned.
+
+One consequence is worth stating plainly, because it is a cost: the circuit NFTs
+mint on Darwin's contract, not on one ANNEAL owns, and anyone minting its
+transistors pays Darwin's creator rather than us. For a policy that is meant to
+be read and verified by anyone, that changes nothing. `eval(id, bytes)` is a free
+deterministic read on any processor.
+
+There is a second consequence inside the code. The runner asks two questions and
+they cannot both be asked in the same place:
+
+- *Is this netlist valid?* — asked on `OnlyTestXLayer`, because `tapeout()`
+  burns transistors before it validates anything, and the simulation address
+  holds 99,989 there and none anywhere else. Ask it on Darwin with an empty
+  balance and the answer is "you have no transistors", which says nothing about
+  the netlist.
+- *Can this account publish it?* — asked on Darwin, which is where it goes.
+
+The answer to the first carries to the second because **every processor on X
+Layer runs the same implementation**, `0x977f2178…`. `scripts/validate.mjs`
+checks that each run rather than taking it on trust.
+
 ## Why this is written down
 
 None of it is documented. `mintPrice()` reports what the processor's creator

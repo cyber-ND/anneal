@@ -70,8 +70,12 @@ loadEnv();
 
 // OnlyTestXLayer, open to anyone. A fresh clone has no .env, and the whole
 // point of a read-only run is that it works with nothing configured.
-const TEST_PROCESSOR = "0x839bdd6fa7a66416a609a735e11de5411b98574e";
-const PROCESSOR = (opt("--processor", process.env.ANNEAL_PROCESSOR) || TEST_PROCESSOR).toLowerCase();
+// Darwin, chosen because it is in use (12 circuits), its creator left
+// mintPrice at zero, and 979,650 of its transistors are unsold. See
+// TRANSISTORS.md for why the choice of processor is about transistors and not
+// about OKB.
+const DEFAULT_PROCESSOR = "0xe438c515597a446f305ce52d5aa240ca00db2143";
+const PROCESSOR = (opt("--processor", process.env.ANNEAL_PROCESSOR) || DEFAULT_PROCESSOR).toLowerCase();
 if (!/^0x[0-9a-f]{40}$/.test(PROCESSOR)) {
   console.error(`not an address: ${PROCESSOR}. Set ANNEAL_PROCESSOR in .env or pass --processor 0x...`);
   process.exit(1);
@@ -98,6 +102,17 @@ if (process.env.ANNEAL_PRIVATE_KEY) {
 // the netlist itself is valid. This address is the one the validation suite
 // already uses for the same purpose.
 const SIM_FROM = "0x571d447f4f24688ec35ccf07f1d6993655f6af15";
+
+// Where the "is this netlist valid?" simulation is run.
+//
+// It is deliberately NOT the processor we publish to. tapeout() burns a
+// transistor per gate before it validates anything, so simulating from an
+// account with no transistors on that processor answers "you have no
+// transistors" to a question about the netlist. SIM_FROM holds 99,989 on this
+// one processor, which makes it the only place the question can be asked
+// cleanly — and the answer carries, because every processor on X Layer runs
+// the same implementation (0x977f2178…, checked by the audit).
+const SHAPE_PROCESSOR = "0x839bdd6fa7a66416a609a735e11de5411b98574e";
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const okb = wei => Number(wei) / 1e18;
@@ -190,7 +205,8 @@ async function tapeOut(circuit, st) {
 
   // Two different questions, asked separately, because conflating them wastes
   // days: is the NETLIST valid, and can THIS ACCOUNT afford to publish it?
-  const shape = await dryRunTapeout(PROCESSOR, netlist, circuit.nIn, circuit.nOut, SIM_FROM, fee);
+  const shape = await dryRunTapeout(SHAPE_PROCESSOR, netlist, circuit.nIn, circuit.nOut, SIM_FROM,
+                                    await tapeoutFee(SHAPE_PROCESSOR));
   if (!shape.accepted) {
     log(`the contract rejects this netlist: ${shape.reason || "no reason given"}`);
     return null;   // a real defect: the circuit is wrong, not the wallet
