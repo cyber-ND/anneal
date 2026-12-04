@@ -491,6 +491,13 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
 }
 
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} .reveal{opacity:1;transform:none} }
+.chartnote{margin:14px 2px 0;font-size:14px;line-height:1.62;color:var(--muted)}
+.chartnote b{color:var(--fg);font-weight:600}
+.ocmark.yes a{color:var(--good);font-weight:600;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--good) 45%,transparent)}
+.ocmark.yes a:hover{border-bottom-color:var(--good)}
+.ocmark.no{color:var(--muted)}
+.benchnote{margin:14px 2px 0;font-size:14px;line-height:1.62;color:var(--muted)}
+.benchnote b{color:var(--fg);font-weight:600}
 </style>
 </head>
 <body>
@@ -514,7 +521,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
     <div class="menu" id="menu">
       <nav id="nav" role="tablist" aria-label="Sections"></nav>
       <div class="tools">
-        <a class="chainchip namechip" id="tapeName" href="https://tapekit.org/" target="_blank" rel="noopener" title="Open this page through the TapeKit gateway">not yet on chain</a>
+        <a class="chainchip namechip" id="tapeName" href="https://tapekit.org/" target="_blank" rel="noopener" title="Whether this PAGE is served from DeWEB. The circuits are on X Layer either way \u2014 see History.">page not on DeWEB</a>
         <div class="swatches" id="sw" role="group" aria-label="Accent colour"></div>
         <button class="btn" id="theme">Theme</button>
       </div>
@@ -614,8 +621,14 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   <p class="lede">The same rule can be built many ways, and most of them are expensive. Running a circuit costs its size multiplied by its depth <b>cubed</b>, so a short wide circuit beats a tall narrow one by a wide margin. This is the real search that produced the live rulebook.</p>
 
   <div class="card hoverable reveal" style="margin-top:38px">
-    <div class="cardhead"><h4>Candidates, as they were tried</h4><div class="spacer"></div><span class="pill">cheaper is left and down</span></div>
+    <div class="cardhead"><h4>Candidates, as they were tried</h4><div class="spacer"></div><span class="pill">cheaper to run is left and down</span></div>
     <canvas id="anneal" height="360" aria-label="Candidate circuits plotted by size and depth as the search runs"></canvas>
+    <p class="chartnote"><b>Every dot is one complete circuit the search built and tested.</b>
+      Left to right is how many <b>gates</b> it uses; bottom to top is its <b>depth</b>, the longest
+      chain of gates a signal passes through. Running one costs gates &times; depth&sup3;, so depth is
+      the expensive axis &mdash; that is why the winner, in green, sits at the bottom.
+      Every candidate was checked against all 4,096 possible inputs, so the ones above the
+      winner are not wrong, only dearer to run.</p>
     <div class="readout">
       <div><span class="k">Step</span><span class="v" id="aStep">1</span></div>
       <div><span class="k">Method</span><span class="v" id="aStrat">sop</span></div>
@@ -646,13 +659,13 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   </div>
 
   <div class="card hoverable reveal" style="margin-top:22px">
-    <div class="cardhead"><h4>How well it was doing, batch by batch</h4><div class="spacer"></div><span class="pill">scored before it learned from each batch</span></div>
+    <div class="cardhead"><h4>How well it was doing, batch by batch</h4><div class="spacer"></div><span class="pill">the fixed benchmark window, not live</span></div>
     <canvas id="curve" height="300" aria-label="Value delivered per thousand transactions across 25 batches"></canvas>
   </div>
 
   <div class="card reveal tablewrap" style="margin-top:22px">
     <table>
-      <thead><tr><th>Version</th><th>Gates</th><th>Depth</th><th>Cost to run</th><th>Size on chain</th><th>Value per 1,000</th><th>Fee to publish</th><th>Why it shipped</th></tr></thead>
+      <thead><tr><th>Version</th><th>On chain</th><th>Gates</th><th>Depth</th><th>Cost to run</th><th>Size on chain</th><th>Value per 1,000</th><th>Fee to publish</th><th>Why it shipped</th></tr></thead>
       <tbody id="lin"></tbody>
     </table>
     <p class="scrollhint">Scroll the table sideways to see why each version shipped.</p>
@@ -664,6 +677,13 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   <span class="kicker"><span class="dot"></span>Learned, not written</span>
   <h2 class="big">What it worked out on its own.</h2>
   <p class="lede">Nobody wrote these. The agent found them in scattered outcomes, then proved each one against all 4,096 possible inputs before spending anything to publish it.</p>
+  <p class="benchnote"><b>This pane does not change, and that is the point.</b> It is a benchmark, not a
+    feed: the agent is re-run from nothing over one fixed window of X Layer &mdash; blocks
+    <span id="bnFrom">&mdash;</span> to <span id="bnTo">&mdash;</span>, <span id="bnTx">&mdash;</span> transactions,
+    captured <span id="bnWhen">&mdash;</span> and shipped in <code>fixtures/</code>. Run
+    <code>node scripts/export-ui-data.mjs</code> on any machine and you get these rules, in this order,
+    with these numbers. If they drifted between visits you could not check them.
+    The part that <i>is</i> live is the chain: see <a href="#history">History</a>.</p>
   <div class="rulegrid reveal" id="rules" style="margin-top:38px"></div>
 
   <div class="sechead" style="margin-top:72px"><h3 class="sec">Generation 2 against generation 3</h3>
@@ -2162,10 +2182,19 @@ $("lin").innerHTML=D.generations.map(function(g,i){
   var td=function(label,val,cls){ return '<td data-label="'+label+'"'+(cls?' class="'+cls+'"':'')+'>'+val+'</td>'; };
   return '<tr'+(liveRow?' data-live="1"':'')+'>'+
    td("Version","<b>"+g.index+"</b>"+(liveRow?' <span class="pill accent" style="font-size:12px;padding:3px 9px">live</span>':''))+
+   td("On chain",'<span class="ocmark" data-gen="'+g.index+'">checking\u2026</span>',"num")+
    td("Gates",g.nand,"num")+ td("Depth",g.depth,"num")+ td("Cost to run",fmt(g.cost),"num")+
    td("Size on chain",g.bytes+" bytes","num")+ td("Value per 1,000",(g.utility===null?"n/a":g.utility.toFixed(2)),"num")+
    td("Fee to publish",(g.spentOKB?g.spentOKB.toFixed(4):"free"),"num")+ td("Why it shipped",g.reason,"why")+'</tr>';
 }).join("");
+
+/* The benchmark note states the exact window, read from the data file so it can
+   never drift out of step with the numbers beside it. */
+(function(){
+  var d=D.dataset||{}, set=function(id,v){ var e=$(id); if(e) e.textContent=v; };
+  set("bnFrom", fmt(d.firstBlock)); set("bnTo", fmt(d.lastBlock)); set("bnTx", fmt(d.transactions));
+  set("bnWhen", D.generatedAt ? new Date(D.generatedAt).toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"}) : "\u2014");
+})();
 
 /* ===== rules ===== */
 var best={};
@@ -2226,7 +2255,10 @@ addEventListener("resize", function(){ if($("blockNo").textContent!=="connecting
   var el=$("tapeName");
   var name=D.deweb && D.deweb.name;
   if(name){ el.textContent=name; el.href="https://tapekit.org/#"+name; }
-  else { el.textContent="not yet on chain"; el.href="https://tapekit.org/"; }
+  // It used to read "not yet on chain", which sat inches from a panel saying
+  // three circuits ARE on chain. Both were true and together they were a lie:
+  // this chip is about the PAGE being served from DeWEB, not about the policy.
+  else { el.textContent="page not on DeWEB"; el.href="https://tapekit.org/"; }
 })();
 
 /* A table wide enough to clip loses its last column in silence, and here that
@@ -2258,6 +2290,8 @@ setTimeout(markClipped, 1200);
    otherwise would be the exact failure the project exists to argue against. */
 var PROC="0x40da653a117849622de158a74a3d9dfd27c66e4a";   // ANNEAL, the agent's own processor
 var AGENT="0x7898596d10d14a85f4915f04850c869165d3a288";
+var EXPLORER="https://www.okx.com/web3/explorer/xlayer/address/";
+function hexOf(b){ var o="",i; for(i=0;i<b.length;i++){ o+=(b[i]<16?"0":"")+b[i].toString(16); } return o; }
 var SEL_OWNER="0x6352211e", SEL_NETLIST="0x3fc4be56", SEL_NEXTID="0x61b8ce8c", SEL_FEE="0xadfb2b69";
 var SCAN_BACK=40;          // ids to look back through; ours are the newest.
                            // Each batch of 10 is one request against a public
@@ -2298,6 +2332,27 @@ function bytesFromReturn(hex){
   return b;
 }
 function short(a){ return a.slice(0,6)+"\u2026"+a.slice(-4); }
+
+/* Which designed generation is which circuit on chain — decided by comparing
+   the netlist BYTES the chain returned against the ones in this build, not by
+   assuming generation N is circuit N. If a row says "circuit #2" it is because
+   98 bytes came back identical, and a row that cannot be matched says so. */
+function markLineage(found){
+  var byHex={};
+  found.forEach(function(c){ if(c.hex) byHex[c.hex]=c.id; });
+  var any=false;
+  [].forEach.call(document.querySelectorAll(".ocmark"), function(el){
+    var gen=D.generations.filter(function(g){ return String(g.index)===el.getAttribute("data-gen"); })[0];
+    if(!gen) return;
+    var id=byHex[gen.netlist];
+    if(id===undefined){ el.textContent="not published"; el.className="ocmark no"; return; }
+    any=true;
+    el.innerHTML='<a href="'+EXPLORER+PROC+'" target="_blank" rel="noopener">#'+id+'</a>';
+    el.className="ocmark yes";
+    el.title="The netlist on chain is byte-identical to this one ("+(gen.bytes)+" bytes).";
+  });
+  return any;
+}
 
 function renderOnChain(found, fee){
   var body=$("ocBody");
@@ -2372,13 +2427,13 @@ function scanChain(){
         });
         $("ocOwned").textContent=String(mine.length);
         setPublished(mine.length, next);
-        if(mine.length===0){ stat.textContent="checked "+ids.length+" circuits"; renderOnChain([],feeOkb); return; }
+        if(mine.length===0){ stat.textContent="checked "+ids.length+" circuits"; renderOnChain([],feeOkb); markLineage([]); return; }
 
         return ethCalls(mine.map(function(id){ return {to:PROC,data:SEL_NETLIST+u256hex(id)}; }))
           .then(function(nets){
             var found=mine.map(function(id,k){
               var bytes=bytesFromReturn(nets[k]);
-              var entry={id:id,bytes:bytes?bytes.length:0,ok:false,circuit:null};
+              var entry={id:id,bytes:bytes?bytes.length:0,ok:false,circuit:null,hex:bytes?hexOf(bytes):null};
               if(bytes){
                 try{ entry.circuit=E.decodeBody(bytes, live.circuit.nIn, live.circuit.nOut); entry.ok=true; }catch(e){}
               }
@@ -2386,10 +2441,14 @@ function scanChain(){
             });
             stat.textContent="read from X Layer";
             renderOnChain(found,feeOkb);
+            markLineage(found);
           });
       });
   }).catch(function(){
     $("ocStat").textContent="chain not reachable";
+    [].forEach.call(document.querySelectorAll(".ocmark"), function(el){
+      el.textContent="unknown"; el.className="ocmark no"; el.title="Could not reach X Layer to check.";
+    });
     var hero=$("heroState"), note=$("spendNote");
     if(hero) hero.textContent="X Layer not reachable";
     if(note) note.textContent="could not check the chain";
@@ -2543,11 +2602,11 @@ function drawAnneal(){
   actx.fillText(String(dMax), padL-8, Y(dMax));
   actx.fillText(String(dMin), padL-8, Y(dMin));
   actx.textBaseline="alphabetic"; actx.textAlign="left";
-  actx.fillText("deeper \u2191", padL-8, padT-12);
+  actx.fillText("depth \u2191", padL-8, padT-12);
   actx.fillText(String(aMin)+" gates", padL, h-padB+20);
   actx.textAlign="right"; actx.fillText(String(aMax)+" gates", w-padR, h-padB+20);
   actx.textAlign="center";
-  actx.fillText("bigger circuit \u2192", (padL+w-padR)/2, h-9);
+  actx.fillText("gates \u2192", (padL+w-padR)/2, h-9);
 
   // candidates: one fixed style for tried, one for the best. No per-frame alpha.
   var shown=Math.min(aStep, D.search.length-1);
