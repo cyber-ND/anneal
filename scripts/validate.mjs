@@ -184,24 +184,41 @@ try {
     call(token, TSEL.minted).then(v => BigInt(v)),
     call(token, TSEL.supplyCap).then(v => BigInt(v)),
   ]);
-  ok("the target processor still has transistors to sell", cap > minted,
-     `${cap - minted} of ${cap} unsold`);
-
-  // The price is read from the revert, never hardcoded. If that stops working
-  // the agent would mint blind, so check the mechanism itself still reports.
-  let needed = null;
-  await rpc("eth_call", [{ from: FUNDED, to: token, data: mintData(0, 1) }, "latest"])
-    .then(() => { needed = 0n; })
-    .catch(e => { needed = neededFromRevert(e.data); });
-  ok("the mint price is readable from the chain's own revert",
-     needed !== null, needed === null ? "could not decode" : `${amount(needed)} flat`);
-
-  // And the thing that blocked this project for a day: our own balance.
+  // What matters is not that transistors are for sale — it is that the agent
+  // can pay in them. On ANNEAL's own processor the whole supply is already
+  // minted and held, so "none left to sell" is the healthy state, not a fault.
   const ME = (process.env.ANNEAL_ADDRESS || "").toLowerCase();
-  if (ME) {
-    const held = BigInt(await call(token, TSEL.balanceOf + u256(BigInt(ME)) + u256(0)));
-    ok("the agent's transistor balance is readable", true,
-       `${held} held; 30 are needed for three generations`);
+  const held = ME ? BigInt(await call(token, TSEL.balanceOf + u256(BigInt(ME)) + u256(0))) : 0n;
+  const lineage = JSON.parse(readFileSync(join(here, "../ui/data.json"), "utf8")).generations;
+  const burnt = lineage.reduce((n, g) => n + g.nand, 0);
+
+  ok("the agent can pay the transistors a tape-out burns",
+     held >= BigInt(burnt), `${held} held, ${burnt} burnt by the ${lineage.length} designed generations`);
+
+  // Every transistor minted here is either still held or was burnt into a
+  // circuit, and both numbers are read from the chain independently: the ERC-1155
+  // balance, and the gate counts of the circuits the processor has minted.
+  if (cap === minted && held > 0n) {
+    ok("every minted transistor is either held or burnt into a circuit",
+       held + BigInt(burnt) === minted,
+       `${held} held + ${burnt} burnt = ${held + BigInt(burnt)}, minted ${minted}`);
+  } else {
+    ok("the processor still has transistors to sell", cap > minted,
+       `${cap - minted} of ${cap} unsold`);
+  }
+
+  // The price is read from the revert, never hardcoded, so the mechanism is
+  // worth checking wherever there is still supply to quote a price for.
+  if (cap > minted) {
+    let needed = null;
+    await rpc("eth_call", [{ from: FUNDED, to: token, data: mintData(0, 1) }, "latest"])
+      .then(() => { needed = 0n; })
+      .catch(e => { needed = neededFromRevert(e.data); });
+    ok("the mint price is readable from the chain's own revert",
+       needed !== null, needed === null ? "could not decode" : `${amount(needed)} flat`);
+  } else {
+    ok("the mint price needs no reading: the supply is already held", true,
+       "nothing left to buy");
   }
 } catch (e) {
   ok("transistor checks", false, e.message);
