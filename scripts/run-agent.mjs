@@ -21,7 +21,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { XLAYER, SEL, u256, encodeBytesArg, tapeoutFee, dryRunTapeout, rpc } from "../src/chain.mjs";
+import { XLAYER, SEL, u256, call, encodeBytesArg, tapeoutFee, dryRunTapeout, rpc } from "../src/chain.mjs";
+import { TSEL, balanceData } from "../src/transistors.mjs";
 import { toPrivateKey, addressOf, checksum, sendTransaction, mintedTokenId } from "../src/wallet.mjs";
 import { readRange, head } from "../src/feed.mjs";
 import { Extractor, netBenefit, N_FEATURES } from "../src/xlayer-features.mjs";
@@ -162,6 +163,21 @@ function persist(st) {
 }
 
 /* ---- taping out ---- */
+
+/** How many transistors this account holds on a processor, or null if unreadable. */
+async function transistorsHeld(processor, who) {
+  try {
+    let token;
+    try { token = "0x" + (await call(processor, TSEL.transistors)).slice(26); }
+    catch {
+      const slot = await rpc("eth_getStorageAt", [processor, "0x0", "latest"]);
+      if (!BigInt(slot)) return null;
+      token = "0x" + slot.slice(26);
+    }
+    return BigInt(await call(token, balanceData(who, 0).replace(/^0x/, "")));
+  } catch { return null; }
+}
+
 async function tapeOut(circuit, st) {
   const netlist = encodeBody(circuit);
   const fee = await tapeoutFee(PROCESSOR);
@@ -182,6 +198,17 @@ async function tapeOut(circuit, st) {
   log(`contract accepts the netlist (${netlist.length} bytes, fee ${feeOKB} OKB)`);
 
   if (ME) {
+    // Transistors before OKB. tapeout() burns one ERC-1155 transistor per NAND
+    // gate and does it BEFORE it looks at the fee, so a wallet short of them
+    // fails with ERC1155InsufficientBalance and no hint of what is wrong. This
+    // check costs one eth_call and turns a day of guessing into a sentence.
+    const held = await transistorsHeld(PROCESSOR, ME);
+    if (held !== null && held < BigInt(circuit.nNand)) {
+      log(`the netlist is good but ${checksum(ME)} holds ${held} transistors and this circuit burns ${circuit.nNand}.`);
+      log(`run: node scripts/transistors.mjs --mint --processor ${PROCESSOR} --live`);
+      return { unfunded: true, transistors: true };
+    }
+
     const mine = await dryRunTapeout(PROCESSOR, netlist, circuit.nIn, circuit.nOut, ME, fee);
     if (!mine.accepted) {
       const broke = /OutOfFunds|insufficient/i.test(mine.reason || "");

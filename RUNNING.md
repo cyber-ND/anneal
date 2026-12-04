@@ -25,8 +25,20 @@ to watch it work.
    circuit NFTs permanently**.
 2. Put the key in `.env` yourself. See `.env.example`. Do not paste it anywhere
    else.
-3. Fund the wallet with about 0.05 OKB on X Layer (chain 196).
-4. Run it:
+3. Fund the wallet on X Layer (chain 196) with **two** things:
+   - about 0.05 OKB, for the 0.0013 OKB tape-out fee and gas;
+   - about 2 USD₮0 (`0x779ded0c9e1022225f8e0630b35a9b54be713736`), which buys
+     the transistors `tapeout()` burns. One dollar is usually the whole
+     remaining supply of a processor. [TRANSISTORS.md](TRANSISTORS.md) explains
+     why this is not optional and not documented anywhere else.
+4. Buy the transistors once:
+
+```
+node scripts/transistors.mjs --status --processor 0x…        # look first
+node scripts/transistors.mjs --mint --processor 0x… --live   # then buy
+```
+
+5. Run it:
 
 ```
 node scripts/run-agent.mjs --live --interval 300

@@ -101,7 +101,13 @@ dry run: free, and they prove the netlists are accepted, but nothing is minted.
 The pitch says the agent publishes generations of itself. A judge who checks will
 find none, and that is the weakest point in the submission by a distance.
 
-Fixing it needs an X Layer wallet with a little OKB. Three generations cost
-**0.0039 OKB** in fees plus gas, well under a cent. Then the submission can cite
-a processor address and circuit IDs, and the console can read its own lineage off
-the chain instead of a JSON file.
+Fixing it needs an X Layer wallet with two kinds of funds, and finding the
+second one took a day. Three generations cost **0.0039 OKB** in fees, well under
+a cent — but `tapeout()` burns one ERC-1155 transistor per NAND gate before it
+charges that fee, and transistors are bought with USD₮0, not OKB: **1 USD₮0**
+buys an entire processor's remaining supply, or **10 USD₮0** issues your own.
+Thirty transistors cover all three generations. [TRANSISTORS.md](TRANSISTORS.md)
+documents the whole mechanism, which is written down nowhere else.
+
+Then the submission can cite a processor address and circuit IDs, and the console
+can read its own lineage off the chain instead of a JSON file.

@@ -11,13 +11,14 @@ No dependencies anywhere. `node_modules` is empty and stays that way.
 ## Run it
 
 ```bash
-node scripts/audit.mjs          # 117 checks, including the ABI encoders and the signer
+node scripts/audit.mjs          # 128 checks, including the ABI encoders and the signer
 node scripts/validate.mjs       # 18 checks against X Layer mainnet
 node scripts/synth-demo.mjs     # synthesis benchmark, every circuit proven
 node scripts/chain-demo.mjs     # the agent on 36,320 real transactions
 node scripts/leakage-check.mjs  # proves no feature sees the future
 node scripts/build-ui.mjs       # bundle engine + data into ui/index.html
 node ui/serve.mjs               # preview at http://localhost:8731
+node scripts/transistors.mjs --status --processor 0x…   # what the wallet can afford
 ```
 
 ## What is here
@@ -46,8 +47,8 @@ reaches the browser**, and the audit checks that too.
 | Failed transactions it would have stopped | 1,660 of 1,912 (86.8%) |
 | Good transactions it got in the way of | 208 (0.60%) |
 | Generations designed and proven | 3 |
-| Generations on chain | 0 (the wallet is not funded yet) |
-| What publishing all three would cost | 0.0039 OKB |
+| Generations on chain | 0 (see [TRANSISTORS.md](TRANSISTORS.md)) |
+| What publishing all three would cost | 0.0039 OKB, plus 30 transistors |
 | Live netlist | 98 bytes |
 
 Read [CHAIN-DATA.md](CHAIN-DATA.md) for what is wrong with those figures. The
@@ -59,6 +60,7 @@ window is not typical, the traffic is mostly bots, and 86.8% is a ceiling.
 - [SYNTHESIS.md](SYNTHESIS.md) how a truth table becomes a cheap proven circuit
 - [LEARNING.md](LEARNING.md) the loop, and three failures that shaped it
 - [CHAIN-DATA.md](CHAIN-DATA.md) the real data, and its limits
+- [TRANSISTORS.md](TRANSISTORS.md) what tape-out actually costs, which is not what the fee says
 
 ## Publishing
 
@@ -103,8 +105,10 @@ server at all, and `scripts/deweb-publish.mjs` prepares that.
 - The TapeSend hub on X Layer answers with implementation `0xf6b8...9261`, which
   is not the one TapeKit pins for this chain. It has been upgraded since. Verify
   before relying on message delivery.
-- There is no public way to create a processor from the factory ABI we can see.
-  Create one through tapeout.net and pass its address in.
+- `tapeout()` burns one ERC-1155 transistor per NAND gate before it charges
+  anything, and reverts with a bare `ERC1155InsufficientBalance` if you have
+  none. Transistors are bought with USD₮0, not OKB. See
+  [TRANSISTORS.md](TRANSISTORS.md).
 - `IR` is combinational by design: `emit()` only produces NAND. Sequential
   circuits are built with tapnet's `Builder`.
 - Exhaustive proof caps at 22 inputs. Past that this needs a SAT check and the
