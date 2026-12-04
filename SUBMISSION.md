@@ -27,9 +27,10 @@ Fields marked **[YOU]** are facts about you that I should not invent.
 > decisions turn out, proves a better rulebook over every possible input, and
 > publishes a new generation of itself for 0.0013 OKB.
 >
-> It is not a plan. Four generations are on chain as circuits #1–#4 of processor
+> It is not a plan. Its generations are on chain as circuits of processor
 > **ANNEAL** (`0x40Da653a117849622de158a74a3D9DFD27C66E4a`), which the agent
-> issued and stocked itself. **Circuit #4 it published on its own** — it read
+> issued and stocked itself. The first three were a backfill; **everything after
+> them the agent published on its own.** Circuit #4 took two minutes: it read
 > 12,434 live transactions, decided its own policy was wrong, synthesised a
 > successor, proved it on all 4,096 inputs, paid the fee and taped it out.
 > Nobody approved that transaction and nobody rebuilt the site for it.
@@ -115,13 +116,27 @@ Processor **ANNEAL** (`ANL`), issued by the agent's own wallet:
 
 | Circuit | Gates | Depth | Cost | Bytes | How it got there |
 |---|---|---|---|---|---|
-| #1 | 2 | 2 | 16 | 14 | backfill of the designed lineage |
+| #1 | 2 | 2 | 16 | 14 | backfill of the lineage designed before funding |
 | #2 | 14 | 6 | 3,024 | 98 | backfill |
 | #3 | 14 | 5 | 1,750 | 98 | backfill |
-| **#4** | **21** | **7** | **7,203** | **147** | **the agent, unattended** |
+| **#4 onward** | — | — | — | — | **the agent itself, unattended** |
 
-51 transistors burnt, 99,949 left. Total spent to date: **0.11 BEM** (processor
-plus its supply) and **0.0052 OKB** in fees and gas.
+Only the first three were put there by a human running a script. Everything from
+#4 on, the agent decided and published on its own: it read live X Layer blocks,
+measured its own policy against the outcomes, synthesised a successor, proved it
+over all 4,096 inputs, paid the fee and taped it out. Nobody approved those
+transactions and nobody redeployed the site for them.
+
+**This document does not state how many there are, on purpose.** It was five
+within ten minutes of the agent being started on 4 December, and any number
+written here goes stale while it runs. The live count is on the
+[console](https://anneal.brainycyber.com), which reads the chain rather than
+quoting a build, or from `nextId()` on the processor — note that it returns the
+count and ids run 1..count inclusive.
+
+Transistors reconcile at every point: **held + burnt = 100,000 minted**, with
+both sides read from the chain independently. `validate.mjs` checks that
+equation rather than any fixed figure, so it stays true as the agent spends.
 
 **Nothing above has to be taken on trust.** Every check is a free read:
 
@@ -133,8 +148,9 @@ node scripts/validate.mjs   # 23 checks against X Layer mainnet
 
 `validate.mjs` reads the circuits off the chain, decodes them, and compares the
 contract's own `eval(id, bytes)` against the simulator in this repository. It
-also reconciles the transistor supply: 99,949 held plus 51 burnt equals the
-100,000 minted, with both sides read from the chain independently.
+also reconciles the transistor supply — held plus burnt equals minted — with
+both sides read from the chain independently, so it keeps holding as the agent
+spends rather than describing one moment.
 
 Every number in this document came from one of those two commands or from a
 block explorer. There are no dependencies in this project — `node_modules` is
