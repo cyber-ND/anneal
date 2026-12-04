@@ -11,7 +11,7 @@ No dependencies anywhere. `node_modules` is empty and stays that way.
 ## Run it
 
 ```bash
-node scripts/audit.mjs          # 128 checks, including the ABI encoders and the signer
+node scripts/audit.mjs          # 129 checks, including the ABI encoders and the signer
 node scripts/validate.mjs       # 22 checks against X Layer mainnet
 node scripts/synth-demo.mjs     # synthesis benchmark, every circuit proven
 node scripts/chain-demo.mjs     # the agent on 36,320 real transactions
@@ -107,7 +107,7 @@ server at all, and `scripts/deweb-publish.mjs` prepares that.
   before relying on message delivery.
 - `tapeout()` burns one ERC-1155 transistor per NAND gate before it charges
   anything, and reverts with a bare `ERC1155InsufficientBalance` if you have
-  none. Transistors are bought with USD₮0, not OKB. See
+  none. Transistors are bought with BEM, not OKB. See
   [TRANSISTORS.md](TRANSISTORS.md).
 - `IR` is combinational by design: `emit()` only produces NAND. Sequential
   circuits are built with tapnet's `Builder`.

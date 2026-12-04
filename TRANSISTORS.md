@@ -23,21 +23,48 @@ processor exposes as `transistors()`. They are not bought with OKB:
 
 | | |
 |---|---|
-| Payment token | USD₮0, `0x779ded0c9e1022225f8e0630b35a9b54be713736`, 6 decimals |
-| `mint(uint256 id, uint256 amount)` | **1.00 USD₮0 flat per call**, not per transistor |
-| `createCPU(string,string,string,uint256,uint256)` | **10.00 USD₮0**, and the creator keeps the supply |
+| Payment token | **BEM**, `0x60e62efa9405d6873c5deabd4e6cc91c25363952`, 8 decimals |
+| `mint(uint256 id, uint256 amount)` | **0.01 BEM flat per call**, not per transistor |
+| `createCPU(string,string,string,uint256,uint256)` | **0.10 BEM**, and the creator keeps the supply |
 
 The fee is charged with `transferFrom`, so an `approve` has to land first.
 
 Flat-per-call is worth reading twice. On a processor whose creator left
-`mintPrice()` at zero, one dollar buys the entire remaining supply in a single
-call — 9,985 transistors on one we checked, 998,622 on another. ANNEAL's three
-generations burn 30 between them.
+`mintPrice()` at zero, 0.01 BEM buys the entire remaining supply in a single
+call — 979,650 transistors on the one ANNEAL uses. Its three generations burn
+30 between them.
+
+## How the token was identified, after getting it wrong
+
+The first version of this file named USD₮0, confidently, with an address. It was
+wrong, and the way it was wrong is the useful part.
+
+The reasoning was: find a real transistor mint on chain, read the ERC-20
+`Transfer` in its receipt, and that is the payment. The mint found happened to
+be an ERC-4337 bundle, so its receipt carried a paymaster's USD₮0 transfer that
+had nothing to do with the mint. One log, one plausible story, one wrong answer
+— and nothing about reading more logs would have caught it.
+
+What caught it was perturbation. Approve the candidate token, then ask the chain
+the same question again:
+
+```
+before approve:  ERC20InsufficientAllowance(0x7015…, allowance 0, needed 1000000)
+after approve:   ERC20InsufficientBalance  (0x7898…, balance 0,   needed 1000000)
+```
+
+The error moved. Only the token actually being charged can do that, so the
+approval I had just sent had to be on the right contract. The cost of the test
+was one transaction and about a thousandth of a cent.
+
+BEM is also the only ERC-20 address constant in the processor implementation,
+appearing three times — which is corroboration, not proof, and would not have
+been enough on its own.
 
 ## Which processor ANNEAL uses
 
-**Darwin**, `0xe438c515597a446f305ce52d5aa240ca00db2143`. Renting beats issuing:
-one dollar against ten, for a difference that does not show up in the circuits.
+**Darwin**, `0xe438c515597a446f305ce52d5aa240ca00db2143`. Renting is 0.01 BEM against
+0.10 BEM to issue — about seven cents against seventy at the time of writing.
 
 It was picked on three readings, not on the name. Its creator left `mintPrice()`
 at zero, so the only charge is the protocol's flat dollar. 979,650 of its
@@ -69,8 +96,9 @@ checks that each run rather than taking it on trust.
 ## Why this is written down
 
 None of it is documented. `mintPrice()` reports what the processor's creator
-charges and says nothing about the protocol's flat fee, and the two are added
-somewhere not visible from outside. So the code does not hardcode a price: it
+charges and says nothing about the protocol's flat fee. The two add up as
+`needed = 1,000,000 + mintPrice × amount`, which was worked out by sweeping
+amounts against four processors, not read anywhere. So the code does not hardcode a price: it
 runs the call without an allowance and reads the `needed` field out of the
 revert, which is exact and cannot go stale.
 
@@ -81,7 +109,7 @@ node scripts/transistors.mjs --create-cpu --name ANNEAL --symbol ANL --live
 ```
 
 Without `--live` every one of those simulates and prints what it would cost.
-`--max-usdt` caps the spend and is checked before any approval is signed; the
+`--max-pay` caps the spend and is checked before any approval is signed; the
 approval is for the exact amount needed, never unlimited, because the agent runs
 unattended against a contract we did not write.
 

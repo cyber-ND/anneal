@@ -8,7 +8,7 @@ import { evaluate, simulate, truthTable, bitsOf, packBits, unpackBits } from "..
 import { report, cost, criticalDepth } from "../src/cost.mjs";
 import { proveEquivalent, proveSame } from "../src/verify.mjs";
 import { evalOnChain, nextId, tapeoutFee, dryRunTapeout, getNetlist, circuitInfo, XLAYER, call, rpc, u256, SEL } from "../src/chain.mjs";
-import { TSEL, mintData, neededFromRevert, usd } from "../src/transistors.mjs";
+import { TSEL, mintData, neededFromRevert, amount } from "../src/transistors.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TCT1 = "0x0e91460d6823c711643e650a9a4c0cc21de41614"; // TapeCode-Test1, X Layer
@@ -187,7 +187,7 @@ try {
     .then(() => { needed = 0n; })
     .catch(e => { needed = neededFromRevert(e.data); });
   ok("the mint price is readable from the chain's own revert",
-     needed !== null, needed === null ? "could not decode" : `${usd(needed)} USD\u20ae0 flat`);
+     needed !== null, needed === null ? "could not decode" : `${amount(needed)} flat`);
 
   // And the thing that blocked this project for a day: our own balance.
   const ME = (process.env.ANNEAL_ADDRESS || "").toLowerCase();

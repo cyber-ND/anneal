@@ -20,7 +20,7 @@ import { encode as rlp, toMinimal } from "../src/rlp.mjs";
 import { toPrivateKey, addressOf, checksum, signTransaction, TRANSFER_TOPIC } from "../src/wallet.mjs";
 import { flag as gFlag, opt as gOpt, num as gNum, withinBudget } from "../src/guards.mjs";
 import { encodeBytesArg, decodeBytesReturn, u256 } from "../src/chain.mjs";
-import { createCPUData, mintData, approveData, allowanceData, neededFromRevert, usd, USDT0, TSEL } from "../src/transistors.mjs";
+import { createCPUData, mintData, approveData, allowanceData, neededFromRevert, shortfallKind, amount, PAYMENT, TSEL } from "../src/transistors.mjs";
 import { encodeSend, endpointId } from "./announce.mjs";
 import { encodePutFile, encodeAppend, encodeFallback } from "./deweb-publish.mjs";
 
@@ -604,7 +604,7 @@ H("18. Acquiring transistors");
 
   ok("mint and approve encode their two words each",
      mintData(0, 30) === "0x" + TSEL.mint + u256(0) + u256(30) &&
-     approveData(USDT0, 1000000) === "0x" + TSEL.approve + u256(BigInt(USDT0)) + u256(1000000));
+     approveData(PAYMENT, 1000000) === "0x" + TSEL.approve + u256(BigInt(PAYMENT)) + u256(1000000));
 
   ok("allowance is asked owner-first, spender-second",
      allowanceData("0x" + "11".repeat(20), "0x" + "22".repeat(20)) ===
@@ -614,7 +614,17 @@ H("18. Acquiring transistors");
   const real = "0xfb8f41b2000000000000000000000000a9bb3d889f03f11edba5a0bf26b91e9660032ae1" +
                u256(0) + u256(1000000);
   ok("the needed amount is read out of a real ERC20InsufficientAllowance revert",
-     neededFromRevert(real) === 1000000n, usd(neededFromRevert(real)) + " USD\u20ae0");
+     neededFromRevert(real) === 1000000n, amount(neededFromRevert(real)));
+
+  // And out of the balance error, which is what the same call returns once the
+  // approval has landed. Both were captured from X Layer, before and after the
+  // approve that proved which token is actually charged.
+  const afterApprove = "0xe450d38c" + u256(BigInt("0x7898596d10d14a85f4915f04850c869165d3a288")) +
+                       u256(0) + u256(1000000);
+  ok("and out of the ERC20InsufficientBalance revert the approval turns it into",
+     neededFromRevert(afterApprove) === 1000000n &&
+     shortfallKind(afterApprove) === "balance" && shortfallKind(real) === "allowance",
+     "same price, different reason");
 
   // Anything that is not that error must come back null, so a caller can never
   // mistake an unrelated failure for a price.
@@ -624,9 +634,12 @@ H("18. Acquiring transistors");
 
   // Six decimals, printed with integer maths. A float would round 1.000001
   // dollars to something that is not what the contract asked for.
-  const money = [[1000000n, "1.00"], [10000000n, "10.00"], [1030000n, "1.03"], [1n, "0.000001"], [0n, "0.00"]];
-  ok(`USD\u20ae0 amounts print exactly (${money.length} cases)`,
-     money.every(([n, want]) => usd(n) === want), money.map(([n, w]) => w).join(" "));
+  // Eight decimals, printed with integer maths. The mint fee is 0.01 of a
+  // token; a float would be rounding the actual price before showing it.
+  const money = [[1000000n, "0.01 BEM"], [10000000n, "0.10 BEM"], [100000000n, "1.00 BEM"],
+                 [1n, "0.00000001 BEM"], [0n, "0.00 BEM"]];
+  ok(`BEM amounts print exactly (${money.length} cases)`,
+     money.every(([n, want]) => amount(n) === want), money.map(([, w]) => w).join("  "));
 }
 
 console.log(`\n${"=".repeat(56)}\n  ${pass} passed, ${fail} failed\n${"=".repeat(56)}`);
