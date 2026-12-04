@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ANNEAL — film</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1821;--bg2:#13232f;--bone:#eef0ea;--dim:#8ea2b0;--ember:#f2a33a;--temper:#5aa9e6;--bad:#e5584b;--good:#6fcf97;
+ --f:"Bricolage Grotesque",system-ui,sans-serif;--m:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#070d13;color:var(--bone);font-family:var(--f)}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;
+ background:radial-gradient(130% 95% at 18% -10%,#16293a,#0b151d 62%,#070d13)}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(75% 65% at 50% 48%,transparent 40%,rgba(3,7,11,.72))}
+.sc{position:absolute;inset:0;padding:96px 132px;display:flex;flex-direction:column;justify-content:center;will-change:opacity}
+.r{opacity:0}
+.h1{font-size:92px;font-weight:800;letter-spacing:-.025em;line-height:1.02;max-width:21em}
+.h2{font-size:62px;font-weight:800;letter-spacing:-.02em;line-height:1.08;max-width:20em}
+.p{font-size:34px;font-weight:400;color:var(--dim);line-height:1.42;max-width:30em}
+.sm{font-size:26px;color:var(--dim);line-height:1.4}
+.mono{font-family:var(--m)}
+.ember{color:var(--ember)}.temper{color:var(--temper)}.bad{color:var(--bad)}.dimc{color:var(--dim)}
+#bar{height:9px;border-radius:9px;background:linear-gradient(90deg,var(--ember),#f7d79b 42%,var(--temper));width:0}
+</style></head><body><div id="stage">
+
+<!-- 1 -->
+<section class="sc" id="s1">
+  <div class="h1 r" data-c="0">You send a transaction.<br>It fails.</div>
+  <div class="r" data-c="0" data-lead="1.1" style="margin-top:54px">
+    <div style="display:flex;align-items:center;gap:26px;font-family:var(--m);font-size:30px">
+      <span id="txhash" style="color:#64788a">0x7f3a9c04…c21b</span>
+      <span id="txbadge" style="padding:7px 16px;border-radius:7px;font-size:22px;font-weight:700;letter-spacing:.06em">PENDING</span>
+    </div>
+  </div>
+  <div class="h2 r" data-c="1" style="margin-top:58px">You still pay for it.</div>
+  <div class="r" data-c="1" data-lead=".35" style="margin-top:22px"><span class="mono ember" style="font-size:40px" id="gas">0.000000</span><span class="mono dimc" style="font-size:28px"> OKB, gone</span></div>
+  <div class="r" data-c="2" style="margin-top:62px;display:flex;align-items:center;gap:30px">
+    <div id="dots" style="display:grid;grid-template-columns:repeat(10,20px);gap:12px"></div>
+    <div class="sm">one in twenty, in the window we measured</div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="sc" id="s2">
+  <div class="r" data-c="3" data-lead="-.5" style="font-size:168px;font-weight:800;letter-spacing:-.035em;line-height:1">ANNEAL</div>
+  <div id="bar" style="margin-top:34px"></div>
+  <div class="p r" data-c="4" style="margin-top:46px;font-size:40px;color:var(--bone);max-width:26em">It watches transactions go through, learns what a doomed one looks like, and stops yours before you pay for it.</div>
+  <div class="p r" data-c="5" style="margin-top:38px">That part is not new. Anyone can build a filter.</div>
+</section>
+
+<!-- 3 -->
+<section class="sc" id="s3">
+  <div class="h2 r" data-c="6">Here is what is different.</div>
+  <div class="h1 r" data-c="7" style="font-size:66px;margin-top:26px;max-width:24em">The rule is not on our server.<br>It is <span class="ember">on the chain</span>.</div>
+  <svg viewBox="0 0 600 150" width="700" style="margin-top:34px" id="circ" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#64788a" d="M20 45H70M20 105H70"/>
+    <path stroke="#f2a33a" d="M70 25V125H110Q170 125 170 75Q170 25 110 25Z"/>
+    <path stroke="#64788a" d="M178 75H230"/>
+    <path stroke="#f2a33a" d="M230 55V95H260Q290 95 290 75Q290 55 260 55Z"/>
+    <path stroke="#64788a" d="M296 75H340M340 75V40H400M340 75V110H400"/>
+    <path stroke="#5aa9e6" d="M400 25V55H430Q460 55 460 40Q460 25 430 25ZM400 95V125H430Q460 125 460 110Q460 95 430 95Z"/>
+    <path stroke="#64788a" d="M466 40H560M466 110H560"/>
+  </svg>
+  <div class="r" data-c="8" style="margin-top:26px;display:flex;gap:16px">
+    <span class="sm mono" style="border:1px solid #2a4254;border-radius:8px;padding:11px 20px">NAND gates</span>
+    <span class="sm mono" style="border:1px solid #2a4254;border-radius:8px;padding:11px 20px">ERC-721</span>
+    <span class="sm mono" style="border:1px solid #2a4254;border-radius:8px;padding:11px 20px">X Layer</span>
+  </div>
+  <div class="r" data-c="9" style="margin-top:28px;font-size:32px"><span class="mono temper">eval(id, bytes)</span><span class="dimc"> — one call, free, forever</span></div>
+  <div class="r" data-c="10" style="margin-top:22px;font-size:27px" class="mono"><span class="mono dimc">processor </span><span class="mono ember">0x40Da653a117849622de158a74a3D9DFD27C66E4a</span></div>
+</section>
+
+<!-- 4 -->
+<section class="sc" id="s4">
+  <div style="display:flex;gap:110px;align-items:center">
+    <svg width="330" height="520" viewBox="0 0 330 520" fill="none">
+      <rect x="14" y="14" width="302" height="492" rx="10" stroke="#2a4254" stroke-width="4"/>
+      <circle cx="268" cy="262" r="11" fill="#64788a"/>
+      <g id="signs"></g>
+    </svg>
+    <div style="flex:1">
+      <div class="h2 r" data-c="11">Most AI is a doorman who keeps the rules in his head.</div>
+      <div class="h2 r" data-c="12" style="margin-top:34px">This is the rules <span class="ember">nailed to the door</span>.</div>
+      <div class="p r" data-c="13" style="margin-top:34px;font-size:36px">And every older version still hanging up next to it.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="sc" id="s5">
+  <div class="h2 r" data-c="14" style="font-size:52px">It watches how its own decisions turn out.</div>
+  <div class="p r" data-c="16" style="margin-top:18px;font-size:30px">Proven against all <span class="ember mono">4,096</span> possible inputs. Not a sample.</div>
+  <div style="margin-top:40px;display:grid;grid-template-columns:120px 150px 1fr 230px;gap:0 34px;font-size:28px" id="lin">
+    <div class="sm mono" style="color:#5d7183">CIRCUIT</div><div class="sm mono" style="color:#5d7183">GATES</div><div class="sm mono" style="color:#5d7183">HOW IT GOT THERE</div><div class="sm mono" style="color:#5d7183;text-align:right">PAID BY</div>
+  </div>
+  <div class="r" data-c="19" style="margin-top:34px;font-size:34px">Nobody approved those transactions. <span class="ember">It is on generation eight.</span></div>
+</section>
+
+<!-- 6 -->
+<section class="sc" id="s6">
+  <div class="p r" data-c="20" style="font-size:36px;color:var(--bone)"><span class="mono ember">36,320</span> real transactions. The chain decides what failed, not us.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:54px 90px;margin-top:56px">
+    <div class="r" data-c="21"><div class="mono ember" id="n1" style="font-size:112px;font-weight:700;letter-spacing:-.03em">0.0%</div><div class="sm" style="margin-top:8px">of failures stopped <b style="color:#bac8d2">as it ran</b> — each judged by the circuit live at the time</div></div>
+    <div class="r" data-c="23"><div class="mono temper" id="n2" style="font-size:112px;font-weight:700;letter-spacing:-.03em">0.00%</div><div class="sm" style="margin-top:8px">of good traffic got in the way — 3 in every 1,000</div></div>
+    <div class="r" data-c="24"><div class="mono" id="n3" style="font-size:112px;font-weight:700;letter-spacing:-.03em">0.0%</div><div class="sm" style="margin-top:8px">trained on half, scored on the half it never saw</div></div>
+    <div class="r" data-c="24" data-lead="1.6"><div class="mono" id="n4" style="font-size:112px;font-weight:700;letter-spacing:-.03em;color:#4d5f6e">86.8%</div><div class="sm" style="margin-top:8px;color:#4d5f6e">replayed on its own training data — a ceiling, <b>not a result</b></div></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="sc" id="s7">
+  <div class="h2 r" data-c="25">Now the part a demo usually leaves out.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px 70px;margin-top:52px">
+    <div class="r" data-c="27" style="border-left:5px solid var(--bad);padding-left:26px"><div style="font-size:34px;font-weight:700">Nearly all one contract</div><div class="sm" style="margin-top:8px">69.3% of the failures hit a single destination. Closer to recognising one address than the number sounds.</div></div>
+    <div class="r" data-c="29" style="border-left:5px solid var(--bad);padding-left:26px"><div style="font-size:34px;font-weight:700">A hand rule beats it</div><div class="sm" style="margin-top:8px">Four literals a person writes in ten seconds: <span class="mono">20.81</span> net benefit per 1,000, against <span class="mono">14.81</span> for the learned circuit.</div></div>
+    <div class="r" data-c="31" style="border-left:5px solid var(--bad);padding-left:26px"><div style="font-size:34px;font-weight:700">We got it wrong first</div><div class="sm" style="margin-top:8px">Quoted <span class="mono">86.8%</span> until a reviewer showed it was measured on the training data.</div></div>
+    <div class="r" data-c="32" style="border-left:5px solid var(--good);padding-left:26px"><div style="font-size:34px;font-weight:700">So we fixed it</div><div class="sm" style="margin-top:8px"><span class="mono">59.6%</span> is on the front page. The mistake is still in the write-up.</div></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="sc" id="s8">
+  <div class="h2 r" data-c="33" style="color:var(--dim)">So the pitch is not that the AI is clever.</div>
+  <div class="h1 r" data-c="34" style="margin-top:30px;font-size:70px;max-width:22em">It is that this policy was worked out, proven and published <span class="ember">with nobody in the loop</span>.</div>
+  <div class="p r" data-c="35" style="margin-top:34px;font-size:36px">And anyone can check every word of that for nothing.</div>
+  <div class="p r" data-c="36" style="margin-top:46px">A hand-written rule starts rotting the moment the chain moves. Somebody has to notice. That is the job.</div>
+</section>
+
+<!-- 9 -->
+<section class="sc" id="s9">
+  <div class="r" data-c="38" data-lead="-.4" style="font-size:150px;font-weight:800;letter-spacing:-.035em;line-height:1">ANNEAL</div>
+  <div class="r" data-c="38" data-lead=".3" style="margin-top:20px;font-size:36px;color:var(--ember)">Eight generations, live on X Layer</div>
+  <div class="r" data-c="39" style="margin-top:50px">
+    <div class="mono" style="font-size:28px;color:#8ea2b0">0x40Da653a117849622de158a74a3D9DFD27C66E4a</div>
+    <div class="mono" style="font-size:30px;color:#eef0ea;margin-top:16px">anneal.brainycyber.com</div>
+    <div class="sm" style="margin-top:28px">Reading a policy costs nothing. Publishing one costs 0.0013 OKB.</div>
+  </div>
+</section>
+
+<div id="vig"></div>
+<div style="position:absolute;left:132px;right:132px;bottom:54px;display:flex;justify-content:space-between;align-items:center;font-size:21px;letter-spacing:.14em;color:#4a5d6b;font-family:var(--m)">
+  <span>ANNEAL</span><span id="ftr">X LAYER TAPEOUT</span></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:#13222d"><div id="prog" style="height:3px;width:0;background:#f2a33a;opacity:.55"></div></div>
+</div>
+<script>
+const CUES = [{"start": 0.0, "end": 2.206}, {"start": 2.706, "end": 3.937}, {"start": 4.887, "end": 7.638}, {"start": 8.738, "end": 10.305}, {"start": 10.705, "end": 16.708}, {"start": 17.408, "end": 19.916}, {"start": 20.866, "end": 21.91}, {"start": 22.36, "end": 25.309}, {"start": 26.109, "end": 30.626}, {"start": 31.126, "end": 34.156}, {"start": 34.606, "end": 36.556}, {"start": 37.556, "end": 40.761}, {"start": 41.211, "end": 42.906}, {"start": 43.306, "end": 45.802}, {"start": 46.802, "end": 50.773}, {"start": 51.373, "end": 54.879}, {"start": 55.279, "end": 60.77}, {"start": 61.17, "end": 62.668}, {"start": 63.368, "end": 66.723}, {"start": 67.223, "end": 68.605}, {"start": 69.655, "end": 74.276}, {"start": 74.876, "end": 78.312}, {"start": 78.532, "end": 82.015}, {"start": 82.715, "end": 86.152}, {"start": 86.852, "end": 90.869}, {"start": 92.119, "end": 94.394}, {"start": 95.244, "end": 96.742}, {"start": 97.142, "end": 100.637}, {"start": 101.087, "end": 104.988}, {"start": 105.788, "end": 110.803}, {"start": 111.153, "end": 112.511}, {"start": 113.411, "end": 119.878}, {"start": 120.378, "end": 123.176}, {"start": 124.326, "end": 127.055}, {"start": 127.655, "end": 132.043}, {"start": 132.323, "end": 134.645}, {"start": 135.545, "end": 138.564}, {"start": 139.014, "end": 141.521}, {"start": 142.771, "end": 145.442}, {"start": 145.942, "end": 148.984}];
+const LIN = [[1,2,"backfill of the lineage, before funding","a human"],
+             [2,14,"backfill","a human"],
+             [3,14,"backfill","a human"],
+             [4,21,"read 12,434 live txs, re-synthesised, taped out","the agent"],
+             [5,13,"found a cheaper circuit for the same rule","the agent"],
+             [6,28,"evidence moved, policy widened","the agent"],
+             [7,24,"narrowed again after false blocks","the agent"],
+             [8,16,"live now — refusing every worse successor","the agent"]];
+const SCENES=[["s1",0],["s2",3],["s3",6],["s4",11],["s5",14],["s6",20],["s7",25],["s8",33],["s9",38]];
+const cl=(x)=>Math.max(0,Math.min(1,x));
+const E=(t,a,b)=>cl((t-a)/(b-a));
+const ease=p=>1-Math.pow(1-p,3);
+const eio=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+
+// build repeated bits once
+(function(){
+  const d=document.getElementById("dots");
+  for(let i=0;i<20;i++){const s=document.createElement("div");
+    s.style.cssText="width:20px;height:20px;border-radius:50%;background:"+(i===7?"#e5584b":"#22384a");d.appendChild(s);}
+  const g=document.getElementById("signs");
+  for(let i=0;i<8;i++){const y=52+i*54;
+    g.innerHTML+=`<rect class="sign" data-i="${i}" x="56" y="${y}" width="196" height="40" rx="6" fill="none" stroke="#f2a33a" stroke-width="3"/>`;}
+  const l=document.getElementById("lin");
+  LIN.forEach(([id,g2,how,who],i)=>{
+    const agent=who==="the agent";
+    l.innerHTML+=`<div class="lrow" data-i="${i}" style="opacity:0;font-family:var(--m);color:${agent?'#f2a33a':'#64788a'};padding:9px 0">#${id}</div>`+
+      `<div class="lrow" data-i="${i}" style="opacity:0;font-family:var(--m);color:${agent?'#eef0ea':'#64788a'};padding:9px 0">${g2}</div>`+
+      `<div class="lrow" data-i="${i}" style="opacity:0;color:${agent?'#bac8d2':'#5d7183'};font-size:26px;padding:11px 0">${how}</div>`+
+      `<div class="lrow" data-i="${i}" style="opacity:0;text-align:right;font-size:26px;color:${agent?'#f2a33a':'#5d7183'};padding:11px 0">${who}</div>`;
+  });
+  document.querySelectorAll("#circ path").forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.dataset.len=L;});
+})();
+
+function sceneAt(t){
+  let idx=0;
+  for(let i=0;i<SCENES.length;i++){ if(t>=CUES[SCENES[i][1]].start-0.55) idx=i; }
+  return idx;
+}
+function seek(t){
+  const si=sceneAt(t);
+  SCENES.forEach(([id,c],i)=>{
+    const el=document.getElementById(id);
+    const a=CUES[c].start-0.55;
+    let o=0;
+    if(i===si) o=ease(E(t,a,a+0.55));
+    else if(i===si-1){ const na=CUES[SCENES[si][1]].start-0.55; o=1-ease(E(t,na,na+0.45)); }
+    el.style.opacity=o; el.style.visibility=o>0.002?"visible":"hidden";
+  });
+  document.querySelectorAll(".r").forEach(el=>{
+    const c=CUES[+el.dataset.c]; if(!c) return;
+    const a=c.start+(+(el.dataset.lead||0))-0.18;
+    const p=ease(E(t,a,a+0.62));
+    el.style.opacity=p; el.style.transform=`translateY(${(1-p)*22}px)`;
+  });
+  // s1 extras
+  const c1=CUES[1].start;
+  const b=document.getElementById("txbadge"), h=document.getElementById("txhash");
+  if(t<c1-0.25){ b.textContent="PENDING"; b.style.background="#1d3242"; b.style.color="#7d93a4"; h.style.color="#64788a"; h.style.textDecoration="none"; }
+  else { b.textContent="REVERTED"; b.style.background="rgba(229,88,75,.16)"; b.style.color="#e5584b"; h.style.color="#55687a"; h.style.textDecoration="line-through"; }
+  document.getElementById("gas").textContent=(0.000214*eio(E(t,c1+0.3,c1+1.5))).toFixed(6);
+  // s2 bar
+  const s2=CUES[3].start;
+  document.getElementById("bar").style.width=(eio(E(t,s2+0.2,s2+8))*1100)+"px";
+  // s3 circuit draw
+  const s3=CUES[7].start;
+  document.querySelectorAll("#circ path").forEach((p,i)=>{
+    const L=+p.dataset.len, pr=ease(E(t,s3+0.3+i*0.42,s3+1.5+i*0.42));
+    p.style.strokeDashoffset=L*(1-pr);
+  });
+  // s4 signs
+  const s4=CUES[12].start;
+  document.querySelectorAll(".sign").forEach(s=>{
+    const i=+s.dataset.i, pr=ease(E(t,s4+0.1+i*0.22,s4+0.7+i*0.22));
+    s.style.opacity=pr*(i===7?1:0.15+0.07*i);
+    s.setAttribute("stroke", i===7?"#f2a33a":"#53707f");
+  });
+  // s5 lineage rows
+  const s5=CUES[15].start;
+  document.querySelectorAll(".lrow").forEach(r=>{
+    const i=+r.dataset.i;
+    r.style.opacity=ease(E(t,s5+0.1+i*0.78,s5+0.75+i*0.78));
+  });
+  // s6 counters
+  const cnt=(id,c,to,dec,lead)=>{const s=CUES[c].start+(lead||0);
+    document.getElementById(id).textContent=(to*eio(E(t,s,s+1.9))).toFixed(dec)+"%";};
+  cnt("n1",21,59.6,1,0); cnt("n2",23,0.37,2,0); cnt("n3",24,75.9,1,0);
+}
+const FTR=["","","PROCESSOR 0x40Da…66E4a","","8 CIRCUITS ON CHAIN","36,320 REAL TRANSACTIONS","WHAT IS WRONG WITH IT","","ANNEAL.BRAINYCYBER.COM"];
+const _seek=seek; seek=function(t){ _seek(t);
+  document.getElementById("prog").style.width=(t/window.TOTAL*1920)+"px";
+  document.getElementById("ftr").textContent=FTR[sceneAt(t)]||"X LAYER TAPEOUT"; };
+window.seek=seek; window.TOTAL=CUES[CUES.length-1].end+2.6;
+seek(0);
+</script></body></html>

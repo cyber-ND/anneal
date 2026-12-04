@@ -1,0 +1,326 @@
+{
+ "voice": "en_US-ryan-high",
+ "total": 151.584,
+ "cues": [
+  {
+   "i": 0,
+   "scene": "s1",
+   "text": "You send a transaction. It fails.",
+   "start": 0.0,
+   "end": 2.206,
+   "gap": 0.5
+  },
+  {
+   "i": 1,
+   "scene": "s1",
+   "text": "You still pay for it.",
+   "start": 2.706,
+   "end": 3.937,
+   "gap": 0.95
+  },
+  {
+   "i": 2,
+   "scene": "s1",
+   "text": "In the window we measured, that was one in twenty.",
+   "start": 4.887,
+   "end": 7.638,
+   "gap": 1.1
+  },
+  {
+   "i": 3,
+   "scene": "s2",
+   "text": "ANNEAL sits in front of that.",
+   "start": 8.738,
+   "end": 10.305,
+   "gap": 0.4
+  },
+  {
+   "i": 4,
+   "scene": "s2",
+   "text": "It watches transactions go through, learns what a doomed one looks like, and stops yours before you pay for it.",
+   "start": 10.705,
+   "end": 16.708,
+   "gap": 0.7
+  },
+  {
+   "i": 5,
+   "scene": "s2",
+   "text": "That part is not new. Anyone can build a filter.",
+   "start": 17.408,
+   "end": 19.916,
+   "gap": 0.95
+  },
+  {
+   "i": 6,
+   "scene": "s3",
+   "text": "Here is what is different.",
+   "start": 20.866,
+   "end": 21.91,
+   "gap": 0.45
+  },
+  {
+   "i": 7,
+   "scene": "s3",
+   "text": "The rule it uses is not on our server. It is on the chain.",
+   "start": 22.36,
+   "end": 25.309,
+   "gap": 0.8
+  },
+  {
+   "i": 8,
+   "scene": "s3",
+   "text": "Every policy is a circuit. NAND gates, minted as a token on X Layer.",
+   "start": 26.109,
+   "end": 30.626,
+   "gap": 0.5
+  },
+  {
+   "i": 9,
+   "scene": "s3",
+   "text": "You can read it. You can run it, free, with one call.",
+   "start": 31.126,
+   "end": 34.156,
+   "gap": 0.45
+  },
+  {
+   "i": 10,
+   "scene": "s3",
+   "text": "And you can check that we actually followed it.",
+   "start": 34.606,
+   "end": 36.556,
+   "gap": 1.0
+  },
+  {
+   "i": 11,
+   "scene": "s4",
+   "text": "Most AI is a doorman who keeps the rules in his head.",
+   "start": 37.556,
+   "end": 40.761,
+   "gap": 0.45
+  },
+  {
+   "i": 12,
+   "scene": "s4",
+   "text": "This is the rules nailed to the door.",
+   "start": 41.211,
+   "end": 42.906,
+   "gap": 0.4
+  },
+  {
+   "i": 13,
+   "scene": "s4",
+   "text": "And every older version still hanging up next to it.",
+   "start": 43.306,
+   "end": 45.802,
+   "gap": 1.0
+  },
+  {
+   "i": 14,
+   "scene": "s5",
+   "text": "It does not just follow the rulebook. It watches how its own decisions turn out.",
+   "start": 46.802,
+   "end": 50.773,
+   "gap": 0.6
+  },
+  {
+   "i": 15,
+   "scene": "s5",
+   "text": "When the evidence says the rule is wrong, it works out a better one.",
+   "start": 51.373,
+   "end": 54.879,
+   "gap": 0.4
+  },
+  {
+   "i": 16,
+   "scene": "s5",
+   "text": "Proves it against every possible input. All four thousand and ninety six of them, not a sample.",
+   "start": 55.279,
+   "end": 60.77,
+   "gap": 0.4
+  },
+  {
+   "i": 17,
+   "scene": "s5",
+   "text": "Pays the fee. Publishes it.",
+   "start": 61.17,
+   "end": 62.668,
+   "gap": 0.7
+  },
+  {
+   "i": 18,
+   "scene": "s5",
+   "text": "Nobody approves that transaction. Nobody redeploys anything.",
+   "start": 63.368,
+   "end": 66.723,
+   "gap": 0.5
+  },
+  {
+   "i": 19,
+   "scene": "s5",
+   "text": "It is on generation eight.",
+   "start": 67.223,
+   "end": 68.605,
+   "gap": 1.05
+  },
+  {
+   "i": 20,
+   "scene": "s6",
+   "text": "Thirty six thousand real transactions. The chain decides what failed, not us.",
+   "start": 69.655,
+   "end": 74.276,
+   "gap": 0.6
+  },
+  {
+   "i": 21,
+   "scene": "s6",
+   "text": "It stopped fifty nine point six percent of the failures as it ran,",
+   "start": 74.876,
+   "end": 78.312,
+   "gap": 0.22
+  },
+  {
+   "i": 22,
+   "scene": "s6",
+   "text": "every transaction judged by the circuit that was live when it arrived.",
+   "start": 78.532,
+   "end": 82.015,
+   "gap": 0.7
+  },
+  {
+   "i": 23,
+   "scene": "s6",
+   "text": "It got in the way of three good transactions in every thousand.",
+   "start": 82.715,
+   "end": 86.152,
+   "gap": 0.7
+  },
+  {
+   "i": 24,
+   "scene": "s6",
+   "text": "Train it on half, score it on the half it never saw. Seventy five point nine.",
+   "start": 86.852,
+   "end": 90.869,
+   "gap": 1.25
+  },
+  {
+   "i": 25,
+   "scene": "s7",
+   "text": "Now the part a demo usually leaves out.",
+   "start": 92.119,
+   "end": 94.394,
+   "gap": 0.85
+  },
+  {
+   "i": 26,
+   "scene": "s7",
+   "text": "This window is not typical.",
+   "start": 95.244,
+   "end": 96.742,
+   "gap": 0.4
+  },
+  {
+   "i": 27,
+   "scene": "s7",
+   "text": "Sixty nine percent of the failures in it went to one contract.",
+   "start": 97.142,
+   "end": 100.637,
+   "gap": 0.45
+  },
+  {
+   "i": 28,
+   "scene": "s7",
+   "text": "The task is closer to recognising one address than that number makes it sound.",
+   "start": 101.087,
+   "end": 104.988,
+   "gap": 0.8
+  },
+  {
+   "i": 29,
+   "scene": "s7",
+   "text": "And a four line rule a person could write in ten seconds scores better than the circuit we learned.",
+   "start": 105.788,
+   "end": 110.803,
+   "gap": 0.35
+  },
+  {
+   "i": 30,
+   "scene": "s7",
+   "text": "On our own objective.",
+   "start": 111.153,
+   "end": 112.511,
+   "gap": 0.9
+  },
+  {
+   "i": 31,
+   "scene": "s7",
+   "text": "We quoted eighty six point eight percent, until a reviewer pointed out we had measured it on the data we trained on.",
+   "start": 113.411,
+   "end": 119.878,
+   "gap": 0.5
+  },
+  {
+   "i": 32,
+   "scene": "s7",
+   "text": "We fixed the number. The mistake is still in the write up.",
+   "start": 120.378,
+   "end": 123.176,
+   "gap": 1.15
+  },
+  {
+   "i": 33,
+   "scene": "s8",
+   "text": "So the pitch is not that the AI is clever.",
+   "start": 124.326,
+   "end": 127.055,
+   "gap": 0.6
+  },
+  {
+   "i": 34,
+   "scene": "s8",
+   "text": "It is that this policy was worked out, proven and published with nobody in the loop,",
+   "start": 127.655,
+   "end": 132.043,
+   "gap": 0.28
+  },
+  {
+   "i": 35,
+   "scene": "s8",
+   "text": "and anyone can check every word of that for nothing.",
+   "start": 132.323,
+   "end": 134.645,
+   "gap": 0.9
+  },
+  {
+   "i": 36,
+   "scene": "s8",
+   "text": "A hand written rule starts rotting the moment the chain moves.",
+   "start": 135.545,
+   "end": 138.564,
+   "gap": 0.45
+  },
+  {
+   "i": 37,
+   "scene": "s8",
+   "text": "Somebody has to notice. That is the job.",
+   "start": 139.014,
+   "end": 141.521,
+   "gap": 1.25
+  },
+  {
+   "i": 38,
+   "scene": "s9",
+   "text": "ANNEAL. Eight generations, live on X Layer.",
+   "start": 142.771,
+   "end": 145.442,
+   "gap": 0.5
+  },
+  {
+   "i": 39,
+   "scene": "s9",
+   "text": "Reading one costs nothing. The address is on the screen.",
+   "start": 145.942,
+   "end": 148.984,
+   "gap": 2.6
+  }
+ ]
+}

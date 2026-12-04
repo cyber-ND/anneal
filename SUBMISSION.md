@@ -17,7 +17,7 @@ Fields marked **[YOU]** are facts about you that I should not invent.
 | Telegram handle | **[YOU]** |
 | Project X account | **[YOU — does not exist yet]** |
 | Team size | **[YOU]** |
-| Demo video | **[YOU]** — not started |
+| Demo video | `video/anneal-demo.mp4` (2:31, 1920×1080) — **[YOU]** still has to upload it and paste the link |
 
 ## Elevator pitch
 
