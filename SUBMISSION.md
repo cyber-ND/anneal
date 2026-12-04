@@ -17,19 +17,27 @@ Fields marked **[YOU]** are facts about you that I should not invent.
 | Telegram handle | **[YOU]** |
 | Project X account | **[YOU — does not exist yet]** |
 | Team size | **[YOU]** |
-| Demo video | not started |
+| Demo video | **[YOU]** — not started |
 
 ## Elevator pitch
 
 > Every AI agent you are asked to trust is a black box. ANNEAL's decision policy
-> is public hardware: a few hundred NAND gates taped out on X Layer that anyone
+> is public hardware: a netlist of NAND gates taped out on X Layer that anyone
 > can read, run for free, and check you followed. It watches how its own
 > decisions turn out, proves a better rulebook over every possible input, and
 > publishes a new generation of itself for 0.0013 OKB.
 >
+> It is not a plan. Four generations are on chain as circuits #1–#4 of processor
+> **ANNEAL** (`0x40Da653a117849622de158a74a3D9DFD27C66E4a`), which the agent
+> issued and stocked itself. **Circuit #4 it published on its own** — it read
+> 12,434 live transactions, decided its own policy was wrong, synthesised a
+> successor, proved it on all 4,096 inputs, paid the fee and taped it out.
+> Nobody approved that transaction and nobody rebuilt the site for it.
+>
 > On 36,320 real X Layer transactions, labelled by `receipt.status` rather than
 > by us, it stops 86.8% of failing transactions while blocking 0.60% of good
-> traffic, across three generations. Publishing all three costs 0.0039 OKB, which has not been spent yet: the console reads the chain and says so itself.
+> traffic. That figure is a ceiling, not a forecast, and
+> [CHAIN-DATA.md](CHAIN-DATA.md) says why.
 
 ## What challenges are you solving?
 
@@ -84,7 +92,9 @@ moment reality moves, and someone has to notice.
   decoded; the console proves its own evaluator against all 4,096 inputs on load.
 - **The PoD cost metric** — synthesis optimises `C = (g + 6s)·d³`, TapeOut's own
   definition of a good circuit, not ours.
-- **DeWEB / TapeKit** — `scripts/deweb-publish.mjs` prepares the five
+- **Processor creation** — `createCPU` issues ANNEAL's own processor, and its
+  ERC-1155 transistor supply is minted and burnt by the agent as it publishes.
+- **DeWEB / TapeKit** — `scripts/deweb-publish.mjs` prepares the
   transactions (~0.000705 OKB) that put the console on chain.
 - **TapeSend** — `scripts/announce.mjs` builds the on-chain changelog messages.
 
@@ -93,27 +103,73 @@ moment reality moves, and someone has to notice.
 Worth covering: what you build, why on-chain verifiability interests you, and
 anything that makes the circuit work credible. Keep it short and concrete.
 
-## The one real gap
+## What is on chain, and how to check it
 
-**No circuit of ours exists on X Layer yet.** Every tape-out so far has been a
-dry run: free, and they prove the netlists are accepted, but nothing is minted.
+Processor **ANNEAL** (`ANL`), issued by the agent's own wallet:
 
-The pitch says the agent publishes generations of itself, and it now does.
-Three generations are on chain as circuits #1, #2 and #3 of processor
-**ANNEAL** (`0x40Da653a117849622de158a74a3D9DFD27C66E4a`), which the agent issued and
-stocked itself. The console reads them live; it is not quoting a file.
+| | |
+|---|---|
+| Processor | [`0x40Da653a117849622de158a74a3D9DFD27C66E4a`](https://www.okx.com/web3/explorer/xlayer/address/0x40da653a117849622de158a74a3d9dfd27c66e4a) |
+| Owner / agent wallet | `0x7898596d10d14A85F4915F04850c869165d3a288` |
+| Transistor supply | 100,000, all minted to that wallet |
 
-The netlists on chain are byte-identical to the ones designed offline, and the
-contract's own `eval(id, bytes)` agrees with our simulator on every input
-sampled. Anyone can check both without spending anything.
+| Circuit | Gates | Depth | Cost | Bytes | How it got there |
+|---|---|---|---|---|---|
+| #1 | 2 | 2 | 16 | 14 | backfill of the designed lineage |
+| #2 | 14 | 6 | 3,024 | 98 | backfill |
+| #3 | 14 | 5 | 1,750 | 98 | backfill |
+| **#4** | **21** | **7** | **7,203** | **147** | **the agent, unattended** |
 
-Fixing it needs an X Layer wallet with two kinds of funds, and finding the
-second one took a day. Three generations cost **0.0039 OKB** in fees, well under
-a cent — but `tapeout()` burns one ERC-1155 transistor per NAND gate before it
-charges that fee, and transistors are bought with BEM, not OKB: **0.01 BEM**
-buys an entire processor's remaining supply, or **0.10 BEM** issues your own.
-Thirty transistors cover all three generations. [TRANSISTORS.md](TRANSISTORS.md)
-documents the whole mechanism, which is written down nowhere else.
+51 transistors burnt, 99,949 left. Total spent to date: **0.11 BEM** (processor
+plus its supply) and **0.0052 OKB** in fees and gas.
 
-Then the submission can cite a processor address and circuit IDs, and the console
-can read its own lineage off the chain instead of a JSON file.
+**Nothing above has to be taken on trust.** Every check is a free read:
+
+```bash
+git clone https://github.com/cyber-ND/anneal && cd anneal
+node scripts/audit.mjs      # 129 checks, no network, no dependencies
+node scripts/validate.mjs   # 23 checks against X Layer mainnet
+```
+
+`validate.mjs` reads the circuits off the chain, decodes them, and compares the
+contract's own `eval(id, bytes)` against the simulator in this repository. It
+also reconciles the transistor supply: 99,949 held plus 51 burnt equals the
+100,000 minted, with both sides read from the chain independently.
+
+Every number in this document came from one of those two commands or from a
+block explorer. There are no dependencies in this project — `node_modules` is
+empty — so there is nothing to install before checking any of it.
+
+## What we had to work out that nobody had written down
+
+`TAPEOUT_FEE()` returns 0.0013 OKB, and that is not the price. `tapeout()`
+**burns one ERC-1155 "transistor" per NAND gate** before it looks at the fee, so
+a funded wallet holding none gets `ERC1155InsufficientBalance` and no
+explanation. Transistors are bought with **BEM** (8 decimals), never OKB:
+**0.01 BEM** flat per call buys a processor's entire remaining supply, and
+**0.10 BEM** issues your own — which does *not* hand you its supply, as five
+live processors confirm.
+
+None of that is documented anywhere. [TRANSISTORS.md](TRANSISTORS.md) writes it
+down, including the wrong turn: the payment token was first identified from a
+real mint's receipt, which happened to be an ERC-4337 bundle, so the stablecoin
+transfer in it belonged to a paymaster. What settled it was perturbation rather
+than inference — approve a candidate token and see whether the revert moves.
+
+[FORMAT.md](FORMAT.md) does the same for the tapnet netlist format, which is
+also documented nowhere else and was reverse-engineered from a live circuit and
+the validator's own revert messages.
+
+## What is still weak
+
+The honest one is the evidence, not the chain. The benchmark window is about
+twenty-five minutes of X Layer traffic — blocks 77,413,633 to 77,415,132 — and
+that traffic is mostly bots retrying the same failing calls. 86.8% is what is
+reachable on *that* window; a different week would give a different number, and
+[CHAIN-DATA.md](CHAIN-DATA.md) says so rather than burying it.
+
+Exhaustive proof also caps at 22 inputs. Past that the word "proven" needs
+qualifying, which is why a SAT check is first on the roadmap.
+
+And the agent currently runs on a laptop. It survives restarts — the block
+cursor and evidence persist — but it is not hosted.
