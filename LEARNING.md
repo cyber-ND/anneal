@@ -59,8 +59,14 @@ with one refinement. A rule that keeps being re-derived as evidence accumulates
 is a real pattern rather than a fluke of one batch, so after it survives three
 proposals its bar is halved. Persistence is itself evidence.
 
-Scoring is **prequential**: each batch scores the live circuit *before* the agent
-learns from it. No generation is ever judged on data it was fitted to.
+Scoring is **prequential**: each batch scores the live circuit *before* the
+agent learns from it, so no generation is judged on data it was fitted to.
+
+That is true of the per-batch table and of the headline catch rate in
+[CHAIN-DATA.md](CHAIN-DATA.md) — but it was *not* true of the headline this
+project published for its first week. That number came from replaying the final
+circuit over every batch, training data included, which is a different and much
+flattering thing. Prequential 59.6%, in-sample 86.8%. Both are printed now.
 
 ## What it does
 
@@ -92,6 +98,55 @@ Just as important, watch batch 9. It finds a fourth genuine rule —
 **holds**. That clause fires on under 1% of traffic. The agent declines to spend,
 and says why. A system that promoted every true rule it found would not be
 exercising judgement.
+
+## The night it thrashed
+
+On 4 December 2026 the agent was started unattended against live X Layer traffic
+and taped out five circuits in ninety minutes: #4 through #8, at gaps of 25.6,
+7.0, 7.0 and 7.1 minutes. Seven minutes is the `--interval 300` poll timer plus
+harvest time. The promotion gate was firing on essentially every cycle.
+
+The cause was not the gate. It was that **the agent being run was not the agent
+that had been benchmarked.** `scripts/chain-demo.mjs` ran with `minEvidence`
+3,000, `minSupport` 25, `minHits` 10 and a promotion bar of 1.0. The live runner
+set only the bar, at 0.5, and silently inherited the library defaults for the
+rest: `minEvidence` **200**, `minSupport` 12, `minHits` 8. Half the bar and a
+fifteenth of the evidence. Every published measurement described a configuration
+that was never the one spending money.
+
+What it produced, scored on the benchmark window:
+
+| gen | gates | depth | C | caught | net/1k | |
+|---|---|---|---|---|---|---|
+| 3 | 14 | 5 | 1,750 | 86.8% | 17.07 | designed, by hand |
+| 4 | 21 | 7 | 7,203 | 86.2% | 13.30 | unattended |
+| 5 | 13 | 5 | 1,625 | 76.2% | 15.58 | unattended |
+| 6 | 28 | 8 | 14,336 | 78.6% | 14.37 | unattended |
+| 7 | 24 | 7 | 8,232 | 78.3% | 16.74 | unattended |
+
+Every unattended generation is worse than generation 3 on that window, and
+generation 6 costs eight times as much to run. In fairness they learned on live
+traffic rather than this window, so it is off-distribution for them — but the
+cost regression is measurable against any distribution, and the agent never
+validated a successor on data it had not fitted.
+
+Two changes came out of it:
+
+- The live runner now uses the benchmarked thresholds. Benchmark the thing you
+  actually run; a measurement of a configuration you do not deploy is a
+  measurement of nothing.
+- `judge()` gained a **cost-regression guard**. `C` is the protocol's own
+  metric, so a successor that costs more to run must earn the increase: the
+  promotion bar is scaled by how much more expensive it is, capped so that a
+  circuit at or above twice the incumbent's cost needs three times the gain.
+  The first version of this guard was uncapped and blocked *all* learning —
+  growing from the 2-gate seed at C=16 to a real policy at C=3,024 reads as
+  18,800% more expensive — which is itself a good illustration of why a guard
+  gets tested against the benchmark before it ships.
+
+Circuits #4 to #8 are permanent. They are on X Layer and they cannot be
+withdrawn, which is the honest cost of having run an unevaluated configuration
+with a key attached.
 
 ## Limits
 

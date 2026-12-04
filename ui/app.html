@@ -579,8 +579,9 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
   </div>
   <div class="caveats">
     <div class="caveat"><h4>This window is not typical</h4><p>An earlier sample showed a 1.07% failure rate. This window shows 5.26%, five times higher. Something specific was happening here.</p></div>
-    <div class="caveat"><h4>The traffic is mostly bots</h4><p>36,320 transactions from only 678 senders. The agent does well partly because the same few actors keep repeating the same mistakes. Treat 86.8% as a ceiling.</p></div>
-    <div class="caveat"><h4>The money saved is small</h4><p>0.0118 OKB of wasted gas prevented, against 0.0078 OKB of good traffic stopped. Gas on X Layer is cheap. The catch rate is the story here, not the savings.</p></div>
+    <div class="caveat"><h4>Nearly all of it is one contract</h4><p>36,320 transactions from only 678 senders &mdash; and <strong>69.3% of the failures are a single destination</strong>, <code>0x9c3caeb6&hellip;</code>. The top five are 86.5%. This is closer to recognising one address than the catch rate suggests.</p></div>
+    <div class="caveat"><h4>A hand-written rule does as well</h4><p><code>selector-flaky &amp; target-flaky &amp; !calldata-big &amp; value-zero</code> scores <strong id="baseNet">&mdash;</strong> net benefit per 1,000 on the held-out half, against the learned circuit&rsquo;s <strong id="learnNet">&mdash;</strong>. The learning does not buy accuracy here. It buys a policy nobody wrote, proven over all 4,096 inputs, published where you can check it.</p></div>
+    <div class="caveat"><h4>The money saved is small</h4><p>0.0118 OKB of wasted gas prevented, against 0.0078 OKB of good traffic stopped. Gas on X Layer is cheap. A pitch built on the savings would be a weak one.</p></div>
     <div class="caveat"><h4>Some rules say very little</h4><p>Alongside the genuinely useful ones, it produces broad rules that mostly undo its own over-blocking rather than expressing anything real.</p></div>
   </div>
 </section>
@@ -694,7 +695,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;color:var(--mute
     <p class="sub">The actual gates, decoded from each version’s netlist bytes. Red was removed, green was added.</p></div>
   <div class="card reveal">
     <div class="cardhead"><h4>Gate by gate</h4><div class="spacer"></div><span class="pill" id="diffStat">cost</span></div>
-    <div class="diff"><div><div class="lbl">Generation 2</div><pre id="d2"></pre></div><div><div class="lbl">Generation 3, current</div><pre id="d3"></pre></div></div>
+    <div class="diff"><div><div class="lbl">Generation 2</div><pre id="d2"></pre></div><div><div class="lbl">Generation 3</div><pre id="d3"></pre></div></div>
   </div>
 </section>
 
@@ -876,10 +877,19 @@ addEventListener("hashchange",function(){
 
 /* ===== headline ===== */
 $("txCount").textContent=fmt(D.dataset.transactions);
+// The caveat that argues against us, filled from the same export as everything
+// else so it cannot drift away from the numbers above it.
+if(D.final.baseline){ $("baseNet").textContent=D.final.baseline.net.toFixed(2); }
+if(D.final.holdout){ $("learnNet").textContent=D.final.holdout.net.toFixed(2); }
 $("gen").textContent="Data exported "+D.generatedAt.slice(0,10)+".";
 var STATS=[
-  {k:"Failed transactions it would have stopped",v:D.final.catchRate,dec:1,suffix:"%",n:fmt(D.final.caught)+" of "+fmt(D.final.reverts),hero:true},
+  // The headline is the streaming figure: each transaction judged by the circuit
+  // that was live when it arrived. The in-sample number this page used to show
+  // is still here, one row down, labelled as the ceiling it is.
+  {k:"Failed transactions it stopped, as it ran",v:D.final.catchRate,dec:1,suffix:"%",n:fmt(D.final.caught)+" of "+fmt(D.final.reverts)+", judged live",hero:true},
   {k:"Good transactions it got in the way of",v:D.final.falseBlockRate,dec:2,suffix:"%",n:fmt(D.final.fblock)+" of them"},
+  {k:"Trained on half, scored on the half it never saw",v:D.final.holdout.catchRate,dec:1,suffix:"%",n:D.final.holdout.falseBlockRate+"% of good traffic blocked"},
+  {k:"Replayed over its own training data",v:D.final.inSample.catchRate,dec:1,suffix:"%",n:"a ceiling, not a result"},
   {k:"Real transactions examined",v:D.dataset.transactions,dec:0,suffix:"",n:D.dataset.revertRate+"% of them failed"},
   {k:"What publishing itself costs",v:D.final.spentOKB,dec:4,suffix:" OKB",n:"<span id=\"spendNote\">checking the chain</span>"}
 ];

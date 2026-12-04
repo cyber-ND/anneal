@@ -26,6 +26,12 @@ export const DEFAULTS = {
   minUtilityGain: 0.015, // 1.5 points of accuracy, or...
   persistence: 3,       // proposals a rule must survive before its bar is halved
   costGainIfTied: 0.25, // ...a 25% cheaper circuit at no loss of accuracy
+  // A successor that is more expensive to run on chain must earn the increase.
+  // At 2, a circuit costing twice the incumbent needs three times the utility
+  // gain. Without this the lineage drifts upward on C forever: every proposal
+  // is a little bigger, each clears the flat bar, and the agent pays to get
+  // slower. C is the protocol's own metric, so this is the cost it is charged.
+  costRegressionPenalty: 2,
   iterations: 48,
   feeOKB: 0.0013,
 };
@@ -112,7 +118,17 @@ export class Anneal {
     // A rule the evidence keeps re-deriving has earned a lower bar: persistence
     // is itself evidence that the gain is real and not batch noise.
     const persisted = Math.max(0, ...p.rules.map(r => r.persisted || 0));
-    const bar = persisted >= this.opts.persistence ? this.opts.minUtilityGain / 2 : this.opts.minUtilityGain;
+    const base = persisted >= this.opts.persistence ? this.opts.minUtilityGain / 2 : this.opts.minUtilityGain;
+
+    // costGain is `1 - new/old`, so a negative value means the successor costs
+    // MORE to run. Raise the bar in proportion — but CAP it. The fraction is
+    // unbounded upward: growing from the 2-gate seed (C=16) to a real policy
+    // (C=3,024) reads as 18,800% more expensive, and an uncapped penalty makes
+    // the first useful generation unreachable, which is exactly what happened
+    // the first time this guard was written. Capped at 1, a circuit at or above
+    // twice the incumbent's cost needs three times the utility gain.
+    const grew = Math.min(1, Math.max(0, -p.costGain));
+    const bar = base * (1 + grew * this.opts.costRegressionPenalty);
     const show = x => (this.opts.utilityName === "accuracy" ? (x * 100).toFixed(1) + " points" : x.toFixed(2));
     const g = p.utilityGain;
 
@@ -130,7 +146,10 @@ export class Anneal {
     if (g < 0) {
       return { promote: false, reason: `would lose ${show(-g)} of ${this.opts.utilityName}` };
     }
-    return { promote: false, reason: `+${show(g)} is below the ${show(bar)} bar` };
+    const why = grew > 0
+      ? `+${show(g)} is below the ${show(bar)} bar, raised because the successor costs ${(grew * 100).toFixed(0)}% more to run`
+      : `+${show(g)} is below the ${show(bar)} bar`;
+    return { promote: false, reason: why };
   }
 
   /** Accept a successor: this is the irreversible step, and the only one that spends. */

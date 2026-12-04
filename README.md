@@ -12,11 +12,11 @@ No dependencies anywhere. `node_modules` is empty and stays that way.
 
 ```bash
 node scripts/audit.mjs          # 129 checks, including the ABI encoders and the signer
-node scripts/validate.mjs       # 23 checks against X Layer mainnet
+node scripts/validate.mjs       # 25 checks against X Layer mainnet
 node scripts/publish-lineage.mjs # tape out the designed generations (dry by default)
 node scripts/synth-demo.mjs     # synthesis benchmark, every circuit proven
 node scripts/chain-demo.mjs     # the agent on 36,320 real transactions
-node scripts/leakage-check.mjs  # proves no feature sees the future
+node scripts/leakage-check.mjs  # flips receipts and shuffles labels to try to catch a leak
 node scripts/build-ui.mjs       # bundle engine + data into ui/index.html
 node ui/serve.mjs               # preview at http://localhost:8731
 node scripts/transistors.mjs --status --processor 0x…   # what the wallet can afford
@@ -43,23 +43,40 @@ reaches the browser**, and the audit checks that too.
 
 ## Results
 
+36,320 real X Layer transactions, blocks 77413633..77415132. The objective is
+net benefit per 1,000 transactions, where blocking a good transaction counts
+five times worse than letting a revert through.
+
 | | |
 |---|---|
-| Failed transactions it would have stopped | 1,660 of 1,912 (86.8%) |
-| Good transactions it got in the way of | 208 (0.60%) |
-| Generations designed and proven | 3 |
-| Generations on chain | **3**, circuits #1–#3 on [`0x40Da653a117849622de158a74a3D9DFD27C66E4a`](https://www.okx.com/web3/explorer/xlayer/address/0x40da653a117849622de158a74a3d9dfd27c66e4a) |
-| What publishing all three cost | 0.003915 OKB and 30 transistors |
-| Live netlist | 98 bytes |
+| **Failed transactions it stopped, as it ran** | **1,140 of 1,912 (59.6%)**, blocking 0.37% of good traffic |
+| Trained on the first half, scored on the half it never saw | 75.9% caught, 0.58% blocked |
+| Final circuit replayed over all 36,320, its own training data included | 86.8% — a ceiling, not a result |
+| Generations designed, proven and taped out in that run | 3, costing 0.0026 OKB |
+| Circuits on chain | the agent is still publishing — count them on [the processor](https://www.okx.com/web3/explorer/xlayer/address/0x40da653a117849622de158a74a3d9dfd27c66e4a) |
 
-Read [CHAIN-DATA.md](CHAIN-DATA.md) for what is wrong with those figures. The
-window is not typical, the traffic is mostly bots, and 86.8% is a ceiling.
+The first row is the honest one: every transaction is judged by the circuit that
+was actually live when it arrived, so nothing is scored on data it was fitted
+to. This project quoted the 86.8% until an independent review pointed out it was
+measured in-sample. It is kept in the table, labelled, rather than deleted.
+
+**And the result that argues against us.** A rule a person can write in ten
+seconds, over the same features — `selector-flaky AND target-flaky AND NOT
+calldata-big AND value-zero` — scores **20.81** net benefit per 1,000 on the
+held-out half against the learned circuit's **14.81**. On this window the
+machinery does not beat a human baseline. What it does instead is find that rule
+with nobody in the loop, prove it over all 4,096 inputs, and put it somewhere
+anyone can check it. `node scripts/chain-demo.mjs` prints both, side by side.
+
+Read [CHAIN-DATA.md](CHAIN-DATA.md) for the rest of what is wrong with these
+figures: the window is not typical, and 69.3% of the failures in it are one
+contract.
 
 ## Documents
 
 - [FORMAT.md](FORMAT.md) the tapnet netlist format, which is documented nowhere else
 - [SYNTHESIS.md](SYNTHESIS.md) how a truth table becomes a cheap proven circuit
-- [LEARNING.md](LEARNING.md) the loop, and three failures that shaped it
+- [LEARNING.md](LEARNING.md) the loop, the failures that shaped it, and the night it thrashed
 - [CHAIN-DATA.md](CHAIN-DATA.md) the real data, and its limits
 - [TRANSISTORS.md](TRANSISTORS.md) what tape-out actually costs, which is not what the fee says
 

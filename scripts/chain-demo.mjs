@@ -56,9 +56,16 @@ for (let i = 0; i < data.length; i += BATCH) batches.push(data.slice(i, i + BATC
 console.log("batch     seen   gen   caught   missed   fblock    net/1k   action      detail");
 console.log("-".repeat(86));
 
+// The streaming total. Every batch is scored by the circuit that was live
+// BEFORE the agent saw it, so nothing here is measured on its own training data.
+const pq = { caught: 0, misses: 0, falseBlocks: 0, negatives: 0, n: 0 };
+
 for (const b of batches) {
   const e = agent.tick(b.map(d => ({ input: d.input, label: d.label })));
   const s = e.live;
+  const neg = s.negatives ?? 0;
+  pq.caught += neg - s.misses; pq.misses += s.misses;
+  pq.falseBlocks += s.falseBlocks; pq.negatives += neg; pq.n += s.n;
   console.log(
     String(e.batch).padStart(5) + fmt(e.seen).padStart(9) + String(e.generation).padStart(6) +
     String(s.caught).padStart(9) + String(s.misses).padStart(9) + String(s.falseBlocks).padStart(9) +
@@ -76,15 +83,93 @@ for (const b of batches) {
   }
 }
 
-/* ---- what the final policy would have done to the whole stream ---- */
-const live = agent.live;
-let caught = 0, missed = 0, fblock = 0, gasSaved = 0, gasBlocked = 0;
-for (const d of data) {
-  const allow = evaluate(live, bitsOf(d.input, N_FEATURES))[0];
-  if (!d.label && !allow) { caught++; gasSaved += d.row.gasUsed * d.row.gasPrice; }
-  else if (!d.label && allow) missed++;
-  else if (d.label && !allow) { fblock++; gasBlocked += d.row.gasUsed * d.row.gasPrice; }
+/* ---- how well did it actually do? ---- */
+//
+// Three numbers, because only one of them is a result.
+//
+// The in-sample figure — final circuit replayed over every transaction,
+// including the batches whose evidence induced it — is the one this project
+// used to quote. It is a ceiling, not a score: it reports how well a policy
+// fits data it was fitted to. It is kept here, labelled, because deleting it
+// would hide that the gap exists.
+function scoreOver(circ, slice) {
+  let caught = 0, missed = 0, fblock = 0, gasSaved = 0, gasBlocked = 0;
+  for (const d of slice) {
+    const allow = evaluate(circ, bitsOf(d.input, N_FEATURES))[0];
+    if (!d.label && !allow) { caught++; gasSaved += d.row.gasUsed * d.row.gasPrice; }
+    else if (!d.label && allow) missed++;
+    else if (d.label && !allow) { fblock++; gasBlocked += d.row.gasUsed * d.row.gasPrice; }
+  }
+  const neg = caught + missed, pos = slice.length - neg;
+  return { caught, missed, fblock, neg, pos, n: slice.length, gasSaved, gasBlocked,
+    rec: neg ? caught / neg * 100 : 0, fb: pos ? fblock / pos * 100 : 0,
+    net: ((caught - PENALTY * fblock) / slice.length) * 1000 };
 }
+
+const inSample = scoreOver(agent.live, data);
+pq.rec = pq.caught / pq.negatives * 100;
+pq.fb = pq.falseBlocks / (pq.n - pq.negatives) * 100;
+pq.net = ((pq.caught - PENALTY * pq.falseBlocks) / pq.n) * 1000;
+
+// A clean split: learn on the first half, never look at the second until the
+// policy is frozen.
+const half = Math.floor(data.length / 2);
+const held = new Anneal(allowAll, N_FEATURES, {
+  utility: s => netBenefit(s, PENALTY), utilityName: "net benefit",
+  minUtilityGain: 1.0, minEvidence: 3000, minSupport: 25, minHits: 10,
+  minPrecision: 0.5, iterations: 40,
+});
+for (let i = 0; i < half; i += BATCH) {
+  held.tick(data.slice(i, Math.min(i + BATCH, half)).map(d => ({ input: d.input, label: d.label })));
+}
+const test = data.slice(half);
+const holdout = scoreOver(held.live, test);
+
+const row = (name, s) => console.log("  " + name.padEnd(52) +
+  (s.rec.toFixed(1) + "%").padStart(8) + (s.fb.toFixed(2) + "%").padStart(9) + s.net.toFixed(2).padStart(10));
+
+console.log("\nResults");
+console.log("-".repeat(86));
+console.log("  " + "".padEnd(52) + "caught".padStart(8) + "fblock".padStart(9) + "net/1k".padStart(10));
+row("streaming, judged by the circuit live at the time", pq);
+row(`held out, trained on ${fmt(half)} and scored on ${fmt(test.length)} unseen`, holdout);
+row("in-sample ceiling — fitted data, NOT a result", inSample);
+
+/* ---- the baseline that has to be beaten ---- */
+//
+// If a rule a person writes in ten seconds does as well, the search, the
+// induction and the tape-out buy verifiability, not accuracy. Saying so here
+// is cheaper than having a judge find it.
+const F = n => FEATURES.indexOf(n);
+const ruleScore = (pred, slice) => {
+  let caught = 0, missed = 0, fblock = 0;
+  for (const d of slice) {
+    const bits = bitsOf(d.input, N_FEATURES);
+    const block = pred(bits);
+    if (!d.label && block) caught++;
+    else if (!d.label && !block) missed++;
+    else if (d.label && block) fblock++;
+  }
+  const neg = caught + missed, pos = slice.length - neg;
+  return { caught, missed, fblock, neg, pos, n: slice.length,
+    rec: neg ? caught / neg * 100 : 0, fb: pos ? fblock / pos * 100 : 0,
+    net: ((caught - PENALTY * fblock) / slice.length) * 1000 };
+};
+const HAND = b => b[F("selector-flaky")] && b[F("target-flaky")] &&
+                  !b[F("calldata-big")] && b[F("value-zero")];
+
+console.log("\nAgainst a hand-written rule over the same features");
+console.log("-".repeat(86));
+console.log("  sel-flaky & tgt-flaky & !calldata-big & value-zero");
+console.log("  " + "".padEnd(52) + "caught".padStart(8) + "fblock".padStart(9) + "net/1k".padStart(10));
+row("  hand rule, on the held-out half", ruleScore(HAND, test));
+row("  learned circuit, on the held-out half", holdout);
+row("  hand rule, whole window", ruleScore(HAND, data));
+row("  learned circuit, whole window (in-sample)", inSample);
+
+/* ---- gas, from the streaming numbers ---- */
+const caught = pq.caught, missed = pq.misses, fblock = pq.falseBlocks;
+const gasSaved = inSample.gasSaved, gasBlocked = inSample.gasBlocked;
 
 console.log("\nLineage");
 console.log("-".repeat(86));
@@ -99,18 +184,19 @@ for (const g of agent.generations) {
 }
 
 console.log("-".repeat(86));
-console.log(`Final policy over all ${fmt(data.length)} transactions:`);
+console.log(`What it actually did, live, over ${fmt(data.length)} transactions:`);
 console.log(`  reverts caught   ${caught} of ${reverts}  (${(caught / reverts * 100).toFixed(1)}% of all reverts)`);
 console.log(`  reverts missed   ${missed}`);
 console.log(`  good txs blocked ${fblock}  (${(fblock / (data.length - reverts) * 100).toFixed(2)}% of good traffic)`);
+console.log(`  spent on tape-outs: ${agent.spentOKB.toFixed(4)} OKB`);
+console.log(`\nGas, had the FINAL policy run from the start (an upper bound, not what happened):`);
 console.log(`  wasted gas it would have prevented: ${okb(gasSaved).toFixed(6)} OKB`);
 console.log(`  good-traffic gas it would have stopped: ${okb(gasBlocked).toFixed(6)} OKB`);
-console.log(`  spent on tape-outs: ${agent.spentOKB.toFixed(4)} OKB`);
 
 try {
-  const body = encodeBody(live);
+  const body = encodeBody(agent.live);
   const fee = await tapeoutFee(TEST_CPU);
-  const res = await dryRunTapeout(TEST_CPU, body, live.nIn, live.nOut, FUNDED, fee);
+  const res = await dryRunTapeout(TEST_CPU, body, agent.live.nIn, agent.live.nOut, FUNDED, fee);
   console.log(`\nFinal policy on X Layer: ${res.accepted ? "accepted" : "REJECTED — " + res.reason} (dry run, ${body.length} bytes)`);
 } catch (e) {
   console.log(`\nchain check unavailable: ${e.message}`);

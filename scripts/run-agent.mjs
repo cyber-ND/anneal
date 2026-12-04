@@ -145,10 +145,21 @@ function restore() {
   const seed = s ? { netlist: s.live.netlist, nIn: s.live.nIn, nOut: s.live.nOut, index: s.live.index } : seedFromPublishedData();
   const circuit = decodeBody(hexToBytes(seed.netlist), seed.nIn, seed.nOut);
 
+  // The SAME thresholds the published benchmark uses. These used to be left at
+  // the library defaults (minEvidence 200, minSupport 12, minHits 8) with the
+  // bar at 0.5, which meant the agent that actually spends money ran a
+  // configuration that had never been evaluated — and promoted on nearly every
+  // cycle, taping out a new circuit every seven minutes on the poll timer.
+  // Benchmark the thing you run.
   const agent = new Anneal(circuit, seed.nIn, {
     utility: sc => netBenefit(sc, PENALTY),
     utilityName: `net benefit per 1,000 (penalty ${PENALTY})`,
-    minUtilityGain: 0.5,
+    minUtilityGain: 1.0,
+    minEvidence: 3000,
+    minSupport: 25,
+    minHits: 10,
+    minPrecision: 0.5,
+    iterations: 40,
   });
   agent.generations[0].index = seed.index;
 
@@ -278,7 +289,11 @@ async function cycle(st) {
 
   const entry = st.agent.tick(obs);
   const bad = obs.filter(o => !o.label).length;
-  log(`blocks ${from}..${st.lastBlock}: ${obs.length} txs, ${bad} reverted | seen ${entry.seen} | gen ${entry.generation} | ${entry.action}: ${entry.detail}`);
+  // entry.generation counts generations held in memory, which resets to 1 on
+  // every restart. The lineage index is what matches the circuit on chain, so
+  // log that instead: "gen 1" beside circuit #8 reads like a different agent.
+  const liveIndex = st.agent.generations[st.agent.generations.length - 1].index;
+  log(`blocks ${from}..${st.lastBlock}: ${obs.length} txs, ${bad} reverted | seen ${entry.seen} | gen ${liveIndex} | ${entry.action}: ${entry.detail}`);
 
   if (entry.promoted) {
     const g = entry.promoted;

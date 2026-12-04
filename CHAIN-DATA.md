@@ -34,12 +34,32 @@ selector failing often, is the destination new.
 
 The historical ones are where a benchmark usually quietly cheats. They are
 computed from the running counters **as they stood before each transaction**,
-then the counters are updated. `scripts/leakage-check.mjs` proves it for the five history features rather than
-asserting it: features computed over the first K transactions are byte-identical
-to features computed over the whole file and truncated to K, at six different
-values of K. If any feature looked ahead — a global revert rate, a destination's
-eventual reputation — that test fails immediately. It also confirms no receipt
-field reaches the features, and that the history features are not inert.
+then the counters are updated. `scripts/leakage-check.mjs` tries to catch that
+going wrong.
+
+It used to do so badly. The old test asserted that features over the first K
+transactions were byte-identical to features over the whole file truncated to K
+— which sounds decisive and is in fact vacuous, because the extractor is a
+single forward loop and that identity holds for *any* feature, including one
+defined as `r.ok === 0`, which is the label itself. An independent reviewer
+demonstrated exactly that: they swapped in the label as a feature, the old
+checker passed it, and the build then reported catching 100% of reverts with
+zero false positives.
+
+What runs now can fail:
+
+- **Flip one receipt.** A transaction's own outcome must not move its own
+  features, nor any earlier transaction's. Later ones must move, or the history
+  counters are inert. This is the test that catches a feature reading its own
+  label.
+- **Tamper with every post-execution field**, not a hardcoded check for
+  `gasUsed`: anything outside the set a sender knows before broadcasting is
+  replaced with nonsense, one field at a time, and the features must not budge.
+- **Shuffle the outcomes.** With the relationship between features and labels
+  destroyed, the agent must find nothing worth paying for. It earns 0.00 net
+  benefit per 1,000 on shuffled labels and deploys no successor, against 14.04
+  on the real stream. On the cheating build above, shuffled scored 48.90 against
+  real 50.72 — nearly identical, which is the signature of a leak.
 
 ```
 PASS  first 1 / 10 / 500 / 5,000 / 20,000 / 36,319 transactions identical in isolation
@@ -66,15 +86,30 @@ The agent starts with **no policy at all** — generation 1 allows everything, a
 | 2 | 14 | 6 | 3,024 | 98 | 8.58 | 0.0013 | net benefit +8.58, rule held 4 proposals |
 | 3 | 14 | 5 | 1,750 | 98 | 18.00 | 0.0013 | same benefit, 42% cheaper circuit |
 
-**Final policy over all 36,320 transactions:**
+**What it actually did, over 36,320 transactions**, every one judged by the
+circuit that was live when it arrived:
 
 ```
-reverts caught      1,660 of 1,912      86.8%
-reverts missed        252
-good txs blocked      208                0.60% of good traffic
-tape-outs                2               0.0026 OKB total
+reverts caught      1,140 of 1,912      59.6%
+reverts missed        772
+good txs blocked      126                0.37% of good traffic
+tape-outs               2                0.0026 OKB total
 netlist                                  98 bytes, accepted by X Layer
 ```
+
+Two other numbers, because one of them is the one this project used to quote:
+
+```
+trained on the first 18,160, scored on the 18,160 it never saw
+                     769 of 1,013       75.9%   0.58% blocked
+final circuit replayed over all 36,320, training data included
+                   1,660 of 1,912       86.8%   0.60% blocked
+```
+
+The 86.8% is a resubstitution estimate: it measures how well the final policy
+fits the data that produced it. It appeared in this document, the README and the
+elevator pitch as though it were a result. It is not one, and the gap between it
+and 59.6% is the cost of having said so.
 
 The strongest rule it found, unprompted:
 
@@ -102,16 +137,27 @@ These caveats matter more than the headline.
 different. Whatever was happening here — a bot loop against a failing contract —
 is not steady-state X Layer.
 
-**The traffic is bot-heavy.** 36,320 transactions from only 678 senders hitting
-310 destinations. The history features are powerful here precisely because the
-same actors repeatedly hit the same failing contracts. Against diverse retail
-traffic they would carry far less signal, and 86.8% should be read as an upper
-bound, not a typical figure.
+**The traffic is bot-heavy, and far more concentrated than "bot-heavy" suggests.**
+36,320 transactions from only 678 senders hitting 310 destinations — but of the
+1,912 failures, **1,325 (69.3%) are a single destination**,
+`0x9c3caeb6f5309358b01a771af7dee9245ef3e5de`. The top three account for 79.6%,
+the top five for 86.5%. The task is therefore much closer to "recognise one
+contract" than the catch rate implies, and the history features are powerful
+here precisely because of it. Against diverse retail traffic they would carry
+far less signal.
 
-**The gas case is modest.** The final policy would have prevented 0.011761 OKB of
-wasted gas while stopping 0.007812 OKB of good traffic. Net positive, but small —
-X Layer gas is cheap. The value here is the 86.8% catch rate, not the gas saved,
-and a pitch built on the gas number would be a weak one.
+**The gas case is modest.** Had the final policy run from the start it would
+have prevented 0.011761 OKB of wasted gas while stopping 0.007812 OKB of good
+traffic. Net positive, but small — X Layer gas is cheap. A pitch built on the
+gas number would be a weak one.
+
+**A hand-written rule does as well.** `selector-flaky AND target-flaky AND NOT
+calldata-big AND value-zero`, four literals over the same features, scores 20.81
+net benefit per 1,000 on the held-out half; the learned circuit scores 14.81. On
+this window the search, the induction and the tape-out do not buy accuracy. They
+buy a policy nobody wrote by hand, proven over its whole input space, published
+where anyone can run it. That is a real thing to sell, but it is not the thing
+the headline implied.
 
 **Some learned rules are near-trivial.** Alongside the real ones the learner
 emits broad allow-rules like `!calldata-big -> allow` (precision 85%), which are

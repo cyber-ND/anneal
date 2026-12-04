@@ -36,9 +36,10 @@ Fields marked **[YOU]** are facts about you that I should not invent.
 > Nobody approved that transaction and nobody rebuilt the site for it.
 >
 > On 36,320 real X Layer transactions, labelled by `receipt.status` rather than
-> by us, it stops 86.8% of failing transactions while blocking 0.60% of good
-> traffic. That figure is a ceiling, not a forecast, and
-> [CHAIN-DATA.md](CHAIN-DATA.md) says why.
+> by us, it stopped 59.6% of the failures as it ran — every transaction judged
+> by the circuit that was live when it arrived — while blocking 0.37% of good
+> traffic. Trained on half and scored on the half it never saw, 75.9%.
+> [CHAIN-DATA.md](CHAIN-DATA.md) gives both, and says what is wrong with them.
 
 ## What challenges are you solving?
 
@@ -95,9 +96,11 @@ moment reality moves, and someone has to notice.
   definition of a good circuit, not ours.
 - **Processor creation** — `createCPU` issues ANNEAL's own processor, and its
   ERC-1155 transistor supply is minted and burnt by the agent as it publishes.
-- **DeWEB / TapeKit** — `scripts/deweb-publish.mjs` prepares the
-  transactions (~0.000705 OKB) that put the console on chain.
-- **TapeSend** — `scripts/announce.mjs` builds the on-chain changelog messages.
+Two more are **built but not used**, and listing them as features in use would
+be a lie: `scripts/deweb-publish.mjs` prepares the DeWEB transactions
+(~0.000705 OKB) that would put the console on chain, and `scripts/announce.mjs`
+builds TapeSend changelog messages. Both are encoders with test coverage. The
+wallet's only contract calls to date are one `createCPU` and the tape-outs.
 
 ## Team background **[YOU]**
 
@@ -143,7 +146,7 @@ equation rather than any fixed figure, so it stays true as the agent spends.
 ```bash
 git clone https://github.com/cyber-ND/anneal && cd anneal
 node scripts/audit.mjs      # 129 checks, no network, no dependencies
-node scripts/validate.mjs   # 23 checks against X Layer mainnet
+node scripts/validate.mjs   # 25 checks against X Layer mainnet
 ```
 
 `validate.mjs` reads the circuits off the chain, decodes them, and compares the
@@ -180,9 +183,22 @@ the validator's own revert messages.
 
 The honest one is the evidence, not the chain. The benchmark window is about
 twenty-five minutes of X Layer traffic — blocks 77,413,633 to 77,415,132 — and
-that traffic is mostly bots retrying the same failing calls. 86.8% is what is
-reachable on *that* window; a different week would give a different number, and
-[CHAIN-DATA.md](CHAIN-DATA.md) says so rather than burying it.
+that traffic is not merely bot-heavy: **69.3% of the failures in it are a single
+destination contract**. The task is closer to recognising one address than the
+catch rate suggests. A different week would give a different number.
+
+Worse for the pitch: a four-literal rule a person writes in ten seconds over the
+same features scores *better* than the learned circuit on our own objective
+(20.81 net benefit per 1,000 against 14.81, on the held-out half). On this
+window the learning does not buy accuracy. What it buys is a policy derived and
+published with nobody in the loop, proven over its entire input space, readable
+by anyone through a free `eval()` call. We think that is the more durable claim,
+but we are not going to dress it up as the other one —
+`node scripts/chain-demo.mjs` prints the baseline next to the circuit.
+
+This project quoted 86.8% until an independent review pointed out the figure was
+measured on the data the policy was fitted to. The number is still in
+[CHAIN-DATA.md](CHAIN-DATA.md), labelled as the ceiling it is.
 
 Exhaustive proof also caps at 22 inputs. Past that the word "proven" needs
 qualifying, which is why a SAT check is first on the roadmap.

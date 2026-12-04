@@ -41,8 +41,13 @@ const batches = [];
 for (let i = 0; i < data.length; i += BATCH) batches.push(data.slice(i, i + BATCH));
 
 const log = [];
+// The streaming total: each batch scored by the circuit live BEFORE it was seen.
+const pq = { caught: 0, misses: 0, falseBlocks: 0, negatives: 0, n: 0 };
 for (const b of batches) {
   const e = agent.tick(b.map(d => ({ input: d.input, label: d.label })));
+  const neg = e.live.negatives ?? 0;
+  pq.caught += neg - e.live.misses; pq.misses += e.live.misses;
+  pq.falseBlocks += e.live.falseBlocks; pq.negatives += neg; pq.n += e.live.n;
   log.push({
     batch: e.batch, seen: e.seen, generation: e.generation,
     caught: e.live.caught, misses: e.live.misses, falseBlocks: e.live.falseBlocks,
@@ -56,7 +61,10 @@ for (const b of batches) {
   });
 }
 
-// Final policy over the whole stream.
+// The final policy replayed over the whole stream. This is an IN-SAMPLE figure:
+// it includes the batches whose evidence induced the policy, so it measures fit,
+// not performance. The site shows it labelled as a ceiling, beside the streaming
+// number above and the held-out number below.
 const live = agent.live;
 let caught = 0, missed = 0, fblock = 0, gasSaved = 0, gasBlocked = 0;
 for (const d of data) {
@@ -65,6 +73,42 @@ for (const d of data) {
   else if (!d.label && allow) missed++;
   else if (d.label && !allow) { fblock++; gasBlocked += d.row.gasUsed * d.row.gasPrice; }
 }
+
+/* A clean split, and the rule that has to be beaten.
+   Train on the first half, freeze, score on the half the agent never saw — and
+   score a four-literal hand-written rule over the same features on that same
+   half. If the hand rule wins, the page says so. */
+const half = Math.floor(data.length / 2);
+const heldAgent = new Anneal(ir.emit([ir.ONE]), N_FEATURES, {
+  utility: s => netBenefit(s, PENALTY), utilityName: "net benefit",
+  minUtilityGain: 1.0, minEvidence: 3000, minSupport: 25, minHits: 10,
+  minPrecision: 0.5, iterations: 40,
+});
+for (let i = 0; i < half; i += BATCH) {
+  heldAgent.tick(data.slice(i, Math.min(i + BATCH, half)).map(d => ({ input: d.input, label: d.label })));
+}
+const testSet = data.slice(half);
+const scoreOn = (decide, slice) => {
+  let c = 0, m = 0, fb = 0;
+  for (const d of slice) {
+    const bits = bitsOf(d.input, N_FEATURES);
+    const block = decide(bits);
+    if (!d.label && block) c++; else if (!d.label && !block) m++;
+    else if (d.label && block) fb++;
+  }
+  const neg = c + m, pos = slice.length - neg;
+  return { caught: c, missed: m, fblock: fb,
+    catchRate: +(c / neg * 100).toFixed(1),
+    falseBlockRate: +(fb / pos * 100).toFixed(2),
+    net: +(((c - PENALTY * fb) / slice.length) * 1000).toFixed(2) };
+};
+const FIDX = n => FEATURES.indexOf(n);
+const holdout = scoreOn(b => !evaluate(heldAgent.live, b)[0], testSet);
+const baseline = {
+  rule: "selector-flaky & target-flaky & !calldata-big & value-zero",
+  ...scoreOn(b => !!(b[FIDX("selector-flaky")] && b[FIDX("target-flaky")] &&
+                     !b[FIDX("calldata-big")] && b[FIDX("value-zero")]), testSet),
+};
 
 // A slice of real traffic for the live view, kept small and weighted so the
 // rarer blocked cases actually appear on screen.
@@ -95,13 +139,21 @@ const out = {
     digest: truthDigest(g.circuit, g.circuit.nIn),
   })),
   log,
+  // The headline is the streaming number. `inSample` is kept so the gap between
+  // the two stays visible on the page rather than being quietly dropped.
   final: {
-    caught, missed, fblock, reverts,
-    catchRate: +(caught / reverts * 100).toFixed(1),
-    falseBlockRate: +(fblock / (data.length - reverts) * 100).toFixed(2),
+    caught: pq.caught, missed: pq.misses, fblock: pq.falseBlocks, reverts,
+    catchRate: +(pq.caught / pq.negatives * 100).toFixed(1),
+    falseBlockRate: +(pq.falseBlocks / (pq.n - pq.negatives) * 100).toFixed(2),
     gasSavedOKB: +(gasSaved / 1e18).toFixed(6),
     gasBlockedOKB: +(gasBlocked / 1e18).toFixed(6),
     spentOKB: +agent.spentOKB.toFixed(4),
+    inSample: {
+      caught, missed, fblock,
+      catchRate: +(caught / reverts * 100).toFixed(1),
+      falseBlockRate: +(fblock / (data.length - reverts) * 100).toFixed(2),
+    },
+    holdout, baseline,
   },
   stream,
   // Every observation, counted up by input pattern: [pattern, seen, failed].
@@ -130,5 +182,8 @@ out.search = trace;
 const path = new URL("../ui/data.json", import.meta.url).pathname;
 writeFileSync(path, JSON.stringify(out));
 console.log(`generations ${out.generations.length}, batches ${log.length}, stream ${stream.length}`);
-console.log(`caught ${caught}/${reverts} (${out.final.catchRate}%), false blocks ${fblock} (${out.final.falseBlockRate}%)`);
+console.log(`streaming: caught ${out.final.caught}/${reverts} (${out.final.catchRate}%), false blocks ${out.final.fblock} (${out.final.falseBlockRate}%)`);
+console.log(`held out:  ${holdout.catchRate}% caught, ${holdout.falseBlockRate}% blocked, net ${holdout.net}`);
+console.log(`baseline:  ${baseline.catchRate}% caught, ${baseline.falseBlockRate}% blocked, net ${baseline.net}  <- hand-written rule`);
+console.log(`in-sample ceiling: ${out.final.inSample.catchRate}% (not a result)`);
 console.log(`written ${path} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);

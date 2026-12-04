@@ -14,6 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const TCT1 = "0x0e91460d6823c711643e650a9a4c0cc21de41614"; // TapeCode-Test1, X Layer
 const TEST_CPU = "0x839bdd6fa7a66416a609a735e11de5411b98574e"; // OnlyTestXLayer
 const FUNDED = "0x571d447f4f24688ec35ccf07f1d6993655f6af15"; // read-only: balance source for eth_call
+const ANNEAL_CPU = "0x40da653a117849622de158a74a3d9dfd27c66e4a"; // ANNEAL's own processor — the circuits this project publishes
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail = "") => {
@@ -52,39 +53,60 @@ try {
   ok("ids run 1..nextId() inclusive, so nextId() is a count",
      atN && !beyond && !atZero, `id ${n} exists, ${n + 1} does not, 0 does not`);
 
-  let circuits = 0, comparisons = 0;
-  const problems = [];
-  const BUDGET = 90; // keep the run short; eval() is one call per input
+  // Check our OWN circuits as well as a third party's. Checking only someone
+  // else's proves the codec can read the format; it says nothing about what
+  // this project actually published, which is the part a judge cares about.
+  // ANNEAL's policies take 12 inputs, so the space is sampled with a stride
+  // that walks the whole range — stepping 0,1,2,3 would only ever exercise
+  // inputs whose high bits are zero.
+  const compare = async (cpu, label, budget) => {
+    const count = await nextId(cpu);
+    let circuits = 0, comparisons = 0, skippedRef = 0;
+    const problems = [];
 
-  for (let id = 1; id < n && circuits < 6 && comparisons < BUDGET; id++) {
-    let info;
-    try { info = await circuitInfo(TEST_CPU, id); } catch { continue; }
-    if (!info.nIn || info.nIn > 5 || info.nLatch > 0) continue;
+    for (let id = 1; id <= count && comparisons < budget; id++) {
+      let info;
+      try { info = await circuitInfo(cpu, id); } catch { continue; }
+      if (!info.nIn || info.nIn > 20 || info.nLatch > 0) continue;
 
-    const body = await getNetlist(TEST_CPU, id);
-    if (!body.length) continue;
+      const body = await getNetlist(cpu, id);
+      if (!body.length) continue;
 
-    let c;
-    try { c = decodeBody(body, info.nIn, info.nOut); }
-    catch (e) { problems.push(`#${id} decode: ${e.message}`); continue; }
+      let c;
+      try { c = decodeBody(body, info.nIn, info.nOut); }
+      catch (e) { problems.push(`#${id} decode: ${e.message}`); continue; }
 
-    if (c.nNand !== info.nNand) problems.push(`#${id} nand ${c.nNand} != circuitInfo ${info.nNand}`);
-    if (c.nLatch !== info.nLatch) problems.push(`#${id} latch ${c.nLatch} != circuitInfo ${info.nLatch}`);
-    circuits++;
+      // REF lets a circuit call another circuit as a sub-component. The codec
+      // reads it; the simulator does not run it, so there is nothing here to
+      // compare against eval(). Skipping it is stated, not silent.
+      if (c.hasRef) { skippedRef++; continue; }
 
-    const rows = Math.min(1 << c.nIn, 16);
-    for (let v = 0; v < rows && comparisons < BUDGET; v++) {
-      const bits = bitsOf(v, c.nIn);
-      const local = evaluate(c, bits).join("");
-      const chain = unpackBits(await evalOnChain(TEST_CPU, id, packBits(bits)), c.nOut).join("");
-      comparisons++;
-      if (local !== chain) problems.push(`#${id} in=${bits.join("")} local=${local} chain=${chain}`);
+      if (c.nNand !== info.nNand) problems.push(`#${id} nand ${c.nNand} != circuitInfo ${info.nNand}`);
+      if (c.nLatch !== info.nLatch) problems.push(`#${id} latch ${c.nLatch} != circuitInfo ${info.nLatch}`);
+      circuits++;
+
+      const space = 2 ** c.nIn;
+      const rows = Math.min(space, 12);
+      const stride = space <= rows ? 1 : Math.floor(space / rows) + 1;
+      for (let k = 0; k < rows && comparisons < budget; k++) {
+        const v = space <= rows ? k : (k * stride) % space;
+        const bits = bitsOf(v, c.nIn);
+        const local = evaluate(c, bits).join("");
+        const chain = unpackBits(await evalOnChain(cpu, id, packBits(bits)), c.nOut).join("");
+        comparisons++;
+        if (local !== chain) problems.push(`#${id} in=${bits.join("")} local=${local} chain=${chain}`);
+      }
     }
-  }
 
-  ok("decoded live circuits straight from chain", circuits > 0, `${circuits} circuits`);
-  ok("simulator matches eval() on every input tried", circuits > 0 && problems.length === 0,
-     `${comparisons} comparisons` + (problems.length ? " | " + problems.slice(0, 3).join("; ") : ""));
+    ok(`decoded live circuits straight from chain (${label})`, circuits > 0,
+       `${circuits} of ${count} circuits` + (skippedRef ? `, ${skippedRef} skipped for using REF` : ""));
+    ok(`simulator matches eval() on every input tried (${label})`,
+       circuits > 0 && problems.length === 0,
+       `${comparisons} comparisons` + (problems.length ? " | " + problems.slice(0, 3).join("; ") : ""));
+  };
+
+  await compare(ANNEAL_CPU, "ANNEAL's own", 96);
+  await compare(TEST_CPU, "a third party's", 60);
 } catch (e) {
   ok("on-chain comparison", false, e.message);
 }
@@ -165,7 +187,7 @@ try {
 /* 8. the processor we publish to, and the one we simulate on */
 H("8. Transistors, and why one simulation runs somewhere else");
 try {
-  const TARGET = (process.env.ANNEAL_PROCESSOR || "0xe438c515597a446f305ce52d5aa240ca00db2143").toLowerCase();
+  const TARGET = (process.env.ANNEAL_PROCESSOR || ANNEAL_CPU).toLowerCase();
   const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
 
   // The runner asks "is this netlist valid?" on TEST_CPU and publishes to
@@ -187,13 +209,24 @@ try {
   // What matters is not that transistors are for sale — it is that the agent
   // can pay in them. On ANNEAL's own processor the whole supply is already
   // minted and held, so "none left to sell" is the healthy state, not a fault.
-  const ME = (process.env.ANNEAL_ADDRESS || "").toLowerCase();
-  const held = ME ? BigInt(await call(token, TSEL.balanceOf + u256(BigInt(ME)) + u256(0))) : 0n;
-  const lineage = JSON.parse(readFileSync(join(here, "../ui/data.json"), "utf8")).generations;
-  const burnt = lineage.reduce((n, g) => n + g.nand, 0);
+  //
+  // Both sides of this come off the chain. An earlier version read the holder
+  // from ANNEAL_ADDRESS and the burn from ui/data.json, which meant the check
+  // silently scored 0 held for anyone who was not us, and counted gates from a
+  // file that goes stale the moment the agent publishes again. A proof that
+  // only passes for its author proves nothing.
+  const holder = ("0x" + (await call(TARGET, SEL.ownerOf + u256(1))).slice(26)).toLowerCase();
+  const held = BigInt(await call(token, TSEL.balanceOf + u256(BigInt(holder)) + u256(0)));
+
+  // One transistor per NAND gate, summed over every circuit the processor has
+  // actually minted — asked of circuitInfo, circuit by circuit.
+  const nCirc = await nextId(TARGET);
+  const infos = [];
+  for (let id = 1; id <= nCirc; id++) infos.push(await circuitInfo(TARGET, id));
+  const burnt = infos.reduce((n, i) => n + i.nNand, 0);
 
   ok("the agent can pay the transistors a tape-out burns",
-     held >= BigInt(burnt), `${held} held, ${burnt} burnt by the ${lineage.length} designed generations`);
+     held >= BigInt(burnt), `${held} held by ${holder}, ${burnt} burnt by ${nCirc} circuits on chain`);
 
   // Every transistor minted here is either still held or was burnt into a
   // circuit, and both numbers are read from the chain independently: the ERC-1155
