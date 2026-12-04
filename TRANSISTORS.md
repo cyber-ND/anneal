@@ -63,8 +63,23 @@ been enough on its own.
 
 ## Which processor ANNEAL uses
 
-**Darwin**, `0xe438c515597a446f305ce52d5aa240ca00db2143`. Renting is 0.01 BEM against
-0.10 BEM to issue — about seven cents against seventy at the time of writing.
+Its own. `createCPU` costs 0.10 BEM against 0.01 BEM to mint on someone else's,
+and at the time of writing that is about seventy cents against seven — a gap
+small enough that owning the silicon the policy runs on is worth it.
+
+**Creating a processor does not give you its transistors.** That is worth
+stating because it is the opposite of what the name suggests, and because
+assuming otherwise would have left us owning a processor we could not publish
+to. Five live processors were checked and every one of their creators holds
+zero; the supply sits unminted until somebody pays the flat fee for it. So the
+sequence is create, then immediately mint the whole supply — the second step
+also closes the window in which anyone else could mint it out from under us for
+0.01 BEM, since `mintPrice` is set to zero and a price set now would be a price
+we pay to stock our own shelves.
+
+Darwin, `0xe438c515…`, was the processor picked when renting looked like the
+plan: `mintPrice()` at zero, 979,650 transistors unsold, and twelve circuits
+already taped out on it. It stays in the notes as the fallback.
 
 It was picked on three readings, not on the name. Its creator left `mintPrice()`
 at zero, so the only charge is the protocol's flat dollar. 979,650 of its
@@ -73,13 +88,7 @@ burn. And twelve circuits are already taped out on it, which is more than any
 other open processor had — a processor nobody uses is a processor that might be
 abandoned.
 
-One consequence is worth stating plainly, because it is a cost: the circuit NFTs
-mint on Darwin's contract, not on one ANNEAL owns, and anyone minting its
-transistors pays Darwin's creator rather than us. For a policy that is meant to
-be read and verified by anyone, that changes nothing. `eval(id, bytes)` is a free
-deterministic read on any processor.
-
-There is a second consequence inside the code. The runner asks two questions and
+There is a consequence inside the code, and it outlives the choice of processor. The runner asks two questions and
 they cannot both be asked in the same place:
 
 - *Is this netlist valid?* — asked on `OnlyTestXLayer`, because `tapeout()`
@@ -87,7 +96,7 @@ they cannot both be asked in the same place:
   holds 99,989 there and none anywhere else. Ask it on Darwin with an empty
   balance and the answer is "you have no transistors", which says nothing about
   the netlist.
-- *Can this account publish it?* — asked on Darwin, which is where it goes.
+- *Can this account publish it?* — asked on the processor it actually goes to.
 
 The answer to the first carries to the second because **every processor on X
 Layer runs the same implementation**, `0x977f2178…`. `scripts/validate.mjs`

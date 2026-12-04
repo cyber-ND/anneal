@@ -10,6 +10,9 @@
 // is simulated first, and a cap in BEM is checked before any approval. The
 // cap matters more here than in the runner, because an approval is a standing
 // permission for someone else's contract to take money later.
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { XLAYER, SEL, call, rpc, u256, tapeoutFee } from "../src/chain.mjs";
 import { toPrivateKey, addressOf, checksum, sendTransaction } from "../src/wallet.mjs";
 import {
@@ -18,6 +21,7 @@ import {
 } from "../src/transistors.mjs";
 import { flag as hasFlag, opt as argOpt, num as argNum } from "../src/guards.mjs";
 
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
 const flag = n => hasFlag(argv, n);
 const opt = (n, d) => argOpt(argv, n, d);
@@ -116,9 +120,13 @@ async function ensureAllowance(spender, needed) {
   console.log(`         ${r.hash}`);
 }
 
-async function mint() {
+const mint = () => {
   if (!PROCESSOR) throw new Error("--mint needs --processor 0x…");
-  const token = await tokenOf(PROCESSOR);
+  return mintFrom(PROCESSOR);
+};
+
+async function mintFrom(processor) {
+  const token = await tokenOf(processor);
   const [minted, cap] = await Promise.all([big(token, TSEL.minted), big(token, TSEL.supplyCap)]);
   const left = cap - minted;
   if (left <= 0n) throw new Error(`that processor is sold out (${minted} of ${cap})`);
@@ -137,12 +145,20 @@ async function mint() {
   console.log(`held     ${await big(token, balanceData(ME, 0))}`);
 }
 
+const STORY = "A decision policy that rewrites itself. Each circuit here is a " +
+  "generation ANNEAL proved cheaper than the one before it, on evidence it " +
+  "gathered from X Layer without being asked.";
+
 async function createCPU() {
   const F = XLAYER.factory;
   const name = opt("--name", "ANNEAL");
   const symbol = opt("--symbol", "ANL");
-  const story = opt("--story", "The decision policy of a self-rewiring agent.");
+  const story = opt("--story", STORY);
   const supply = BigInt(opt("--supply", "100000"));
+  // Zero on purpose. mint() charges the caller mintPrice x amount on top of the
+  // protocol's flat fee, and the first caller here is us. A price set now to
+  // earn from other people would be a price we pay to stock our own processor,
+  // so the supply gets minted first and the question of charging comes later.
   const price = BigInt(opt("--mint-price", "0"));
   const data = createCPUData(name, symbol, story, supply, price);
 
@@ -150,10 +166,35 @@ async function createCPU() {
   console.log(`create   processor "${name}" (${symbol}), ${supply} transistors, for ${amount(needed)}`);
   await ensureAllowance(F, needed);
   if (!LIVE) return console.log("         (dry run; pass --live to send)");
+
+  const before = Number(BigInt(await call(F, SEL.cpuCount)));
   const r = await sendTransaction({ to: F, data }, priv, { log: console.log });
   console.log(`         ${r.hash}`);
-  const count = Number(BigInt(await call(F, SEL.cpuCount)));
-  console.log(`         processor ${checksum("0x" + (await call(F, SEL.cpuAt + u256(count - 1))).slice(26))}`);
+  const after = Number(BigInt(await call(F, SEL.cpuCount)));
+  if (after <= before) throw new Error("the factory's cpuCount did not move; the processor was not created");
+  const cpu = "0x" + (await call(F, SEL.cpuAt + u256(after - 1))).slice(26);
+  console.log(`         processor ${checksum(cpu)}`);
+
+  // Creating a processor does NOT hand you its transistors — checked against
+  // five live processors, every one of whose creators holds zero. Without this
+  // second step we would own a processor we could not tape out on, and anyone
+  // could mint our whole supply out from under us for the flat fee.
+  if (!flag("--no-mint")) {
+    console.log(`\nstocking it, because creators are not given the supply:`);
+    await mintFrom(cpu);
+  }
+  writeProcessor(cpu);
+}
+
+/** Record the processor in .env, so the agent publishes to it by default. */
+function writeProcessor(cpu) {
+  const env = join(root, ".env");
+  if (!existsSync(env)) return;
+  const text = readFileSync(env, "utf8");
+  const line = /^ANNEAL_PROCESSOR=.*$/m;
+  if (!line.test(text)) return;
+  writeFileSync(env, text.replace(line, `ANNEAL_PROCESSOR=${cpu.toLowerCase()}`));
+  console.log(`\n.env now points ANNEAL_PROCESSOR at ${checksum(cpu)}`);
 }
 
 const run = flag("--mint") ? mint : flag("--create-cpu") ? createCPU : status;
