@@ -18,3 +18,4 @@ secrets/
 
 # live agent state: block cursor, evidence, and what it has minted
 state/
+.DS_Store

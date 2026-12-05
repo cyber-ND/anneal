@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>ANNEAL — in plain words</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:19mm 17mm 17mm}
+:root{--ink:#16212b;--soft:#51646f;--rule:#d9dfe3;--ember:#b4660a;--emberbg:#fdf4e6;--temper:#1f6a9c;--bad:#a8372c;
+ --f:"Bricolage Grotesque",system-ui,sans-serif;--s:"Source Serif 4",Georgia,serif;--m:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:var(--s);color:var(--ink);font-size:10.1pt;line-height:1.48}
+h1{font-family:var(--f);font-size:28pt;font-weight:800;letter-spacing:-.02em;line-height:1.02}
+h2{font-family:var(--f);font-size:14pt;font-weight:800;letter-spacing:-.01em;margin:12.5pt 0 5pt;
+   break-after:avoid;page-break-after:avoid}
+h3{font-family:var(--f);font-size:10.5pt;font-weight:800;margin:11pt 0 2pt}
+p{margin:0 0 5.5pt;text-wrap:pretty}
+.lede{font-family:var(--f);font-size:12.2pt;font-weight:400;color:var(--soft);line-height:1.42;margin-top:7pt}
+.meta{font-family:var(--m);font-size:7.6pt;color:var(--soft);letter-spacing:.07em;text-transform:uppercase}
+hr{border:0;border-top:1px solid var(--rule);margin:13pt 0}
+.pull{font-family:var(--f);font-size:13pt;font-weight:600;line-height:1.3;color:var(--ink);
+  border-left:3px solid var(--ember);padding:2pt 0 2pt 13pt;margin:9pt 0;break-inside:avoid}
+.pull small{display:block;font-family:var(--s);font-size:9.6pt;font-weight:400;color:var(--soft);margin-top:5pt;line-height:1.45}
+ul{margin:0 0 7pt;padding-left:15pt}li{margin-bottom:3.6pt}
+b,strong{font-weight:600}
+.m{font-family:var(--m);font-size:9.3pt}
+.em{color:var(--ember);font-weight:600}
+table{width:100%;border-collapse:collapse;margin:7pt 0;font-size:9.6pt;break-inside:avoid}
+th{font-family:var(--m);font-size:7.4pt;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);
+   text-align:left;border-bottom:1px solid var(--rule);padding:0 0 4pt}
+td{padding:5pt 0;border-bottom:1px solid #eef1f3;vertical-align:top}
+td:first-child{font-family:var(--m);font-size:10.5pt;font-weight:700;width:76pt;color:var(--ember)}
+td.t2{font-family:var(--m);color:var(--temper)}
+.box{background:var(--emberbg);border:1px solid #f0dcbd;border-radius:4pt;padding:9pt 12pt;margin:9pt 0;break-inside:avoid}
+.box h3{margin-top:0;color:var(--ember)}
+.cols{column-count:2;column-gap:18pt}
+.foot{margin-top:11pt;padding-top:7pt;border-top:2px solid var(--ink);font-size:8.6pt;color:var(--soft);
+  display:flex;justify-content:space-between;break-inside:avoid}
+.nowrap{white-space:nowrap}
+</style></head><body>
+
+<div class="meta">OKX X Layer TapeOut Accelerate &nbsp;·&nbsp; plain-language brief</div>
+<h1>ANNEAL, in plain words</h1>
+<p class="lede">An agent that stops transactions before they fail — and publishes the rule it used, on the chain, where you can read it yourself.</p>
+
+<hr>
+
+<div class="pull">It is a bouncer for your wallet. Unlike every other AI, you can read its rules yourself, for free, before you decide to trust it.</div>
+
+<h2>The problem a normal person actually has</h2>
+<p>You send a transaction. It fails. You still pay the gas. Nothing happened, the money is gone, and nobody tells you why.</p>
+<p>In the window we measured on X Layer, <b>about one transaction in twenty reverted like this</b>. If you are clicking "swap" twice a day you barely notice. If you are a bot, a market maker, or a protocol doing thousands a day, you are burning money on transactions that were doomed before you sent them.</p>
+
+<h2>What ANNEAL does</h2>
+<p>It watches real transactions going through the chain, learns what a doomed one looks like, and checks yours before you send it. Thumbs up or thumbs down.</p>
+<p>In our test window it caught <span class="em">59.6%</span> of the failures <b>as it ran</b>, while getting in the way of <span class="em">0.37%</span> of good transactions — about one in two hundred and seventy. Trained on half the data and tested on the half it had never seen, it caught <span class="em">75.9%</span>.</p>
+
+<h2>Here is the part that matters</h2>
+<p>Any company can build a filter. The real question is: <i>why would you let it decide what you are allowed to do?</i></p>
+<p>Normally the answer is "trust us." The rule lives on their server. You cannot read it. They can change it at three in the morning and you would never know. If it blocks you, there is no appeal, because there is nothing to appeal to.</p>
+<p><b>ANNEAL's rule is not on a server. It is published on the blockchain as a circuit</b> — a small piece of logic, stored permanently, that anybody can download and run for free. No API key, no account, no cost.</p>
+<ul>
+<li><b>You can read the rule before you trust it.</b> Not a description of the rule — the rule.</li>
+<li><b>You can check it was applied honestly.</b> Run the circuit yourself on your own transaction and see the same answer. If we said "blocked" and the circuit says "allowed", we lied, and you can prove it.</li>
+<li><b>You can see every rule it ever used.</b> Each version is a separate permanent entry, so the one that judged <i>your</i> transaction can be identified.</li>
+<li><b>Nobody can quietly swap it.</b> Changing the rule means publishing a new one, in public, costing real money.</li>
+</ul>
+
+<div class="pull">Think of a nightclub. Most AI is a doorman who keeps the rules in his head and changes his mind. ANNEAL is the rules printed on a sign by the door.
+<small>Plus every previous version of the sign, dated, still hanging on the wall.</small></div>
+
+<h2>And it rewrites its own sign</h2>
+<p>This is the part no other project in this hackathon does.</p>
+<p>The agent does not just apply its rule — it <b>watches how its own decisions turn out</b>. When reality drifts and the rule starts getting things wrong, it designs a better one, proves it works on <i>every possible input</i> (all 4,096 of them, not a sample), pays the fee itself, and publishes the new version.</p>
+<p>Nobody approves it. Nobody redeploys anything. It has gone from version 1 to version 8 on its own, and the trail is on chain for anyone to walk.</p>
+
+<table>
+<tr><th>Circuit</th><th>Gates</th><th>How it got there</th><th>Paid by</th></tr>
+<tr><td>#1–#3</td><td class="t2">2, 14, 14</td><td>backfill of the lineage, designed before funding</td><td>a human</td></tr>
+<tr><td>#4</td><td class="t2">21</td><td>read 12,434 live transactions, re-synthesised, taped out</td><td class="em">the agent</td></tr>
+<tr><td>#5–#7</td><td class="t2">13, 28, 24</td><td>cheaper circuit, then widened, then narrowed after false blocks</td><td class="em">the agent</td></tr>
+<tr><td>#8</td><td class="t2">16</td><td>live now — refusing every successor that is not clearly better</td><td class="em">the agent</td></tr>
+</table>
+
+<h2>Who would actually pay for this</h2>
+<ul>
+<li><b>Trading bots and market makers</b> — failed transactions are pure loss, so a filter pays for itself in saved gas.</li>
+<li><b>Wallets</b> — a "this will probably fail" warning before you confirm, that the wallet cannot be accused of faking.</li>
+<li><b>DAOs and treasuries</b> — a spending policy members can audit instead of being told about.</li>
+<li><b>Anyone who has to answer "why was I blocked?"</b> — compliance, risk and fraud teams. Point at the circuit. The answer is the same for everyone and it is checkable.</li>
+</ul>
+
+<div class="box">
+<h3>What we would say if a judge pushes back</h3>
+<p style="margin-bottom:0">On this particular twenty-five minute window, a rule a human could write in ten seconds scores slightly better than the learned one — 20.81 net benefit per 1,000 against 14.81. We publish that comparison ourselves rather than hiding it, along with the fact that 69.3% of the failures hit a single contract. The honest claim is not "our AI is smarter." It is that <b>this policy was derived, proven and published with no human in the loop, over its entire input space, and anyone can verify it for free.</b> A hand-written rule decays the moment the chain changes, and somebody has to notice.</p>
+</div>
+
+<div class="foot">
+<div><b style="font-family:var(--f);color:var(--ink)">ANNEAL</b> &nbsp; anneal.brainycyber.com &nbsp;·&nbsp; github.com/cyber-ND/anneal</div>
+<div class="nowrap">Processor <span class="m">0x40Da…C66E4a</span> on X Layer</div>
+</div>
+
+</body></html>
