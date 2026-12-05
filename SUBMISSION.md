@@ -61,10 +61,17 @@ ANNEAL is the one where **the circuit is the thing that learns**. It measures it
 own policy against outcomes, induces a better one, proves it exhaustively, and
 replaces itself. Each generation stays on chain, so the lineage is auditable.
 
-The two nearest tools, TapeSynth and Forgeout, are one-shot optimisers that take
-Verilog or PLA input. They optimise a circuit you already decided on. ANNEAL
-decides what the circuit should be, proves it, ships it, watches it fail, and
-replaces it.
+The nearest tools are the circuit-design lane — Forgeout, TapeSynth and three
+separate TapeForge projects. Forgeout is the strongest of them: it takes a
+boolean spec, an existing netlist or a FabX task, returns a smaller or shallower
+equivalent, checks that equivalence exhaustively up to 20 inputs, and can
+register the result on chain. It is good engineering and it is honest about
+being infrastructure rather than a product.
+
+But every one of them starts from a specification a human already decided on.
+None of them has any opinion about whether that specification is *right*, and
+none of them ever finds out. ANNEAL decides what the circuit should be, proves
+it, ships it, watches it fail, and replaces it.
 
 The console also carries the real engine, so a visitor can move a dial, have a
 new policy induced and proven in their browser, and see what it would cost.
