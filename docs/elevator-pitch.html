@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>ANNEAL — elevator pitch</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:20mm 18mm 16mm}
+:root{--ink:#16212b;--soft:#51646f;--rule:#d9dfe3;--ember:#b4660a;--emberbg:#fdf4e6;--temper:#1f6a9c;
+ --f:"Bricolage Grotesque",system-ui,sans-serif;--s:"Source Serif 4",Georgia,serif;--m:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:var(--s);color:var(--ink);font-size:11.3pt;line-height:1.56}
+.meta{font-family:var(--m);font-size:7.6pt;color:var(--soft);letter-spacing:.09em;text-transform:uppercase}
+h1{font-family:var(--f);font-size:40pt;font-weight:800;letter-spacing:-.03em;line-height:1;margin:4pt 0 0}
+.tag{font-family:var(--f);font-size:14pt;font-weight:600;color:var(--ember);line-height:1.25;margin-top:8pt;max-width:30em}
+hr{border:0;border-top:1px solid var(--rule);margin:15pt 0}
+p{margin:0 0 10pt;text-wrap:pretty}
+b,strong{font-weight:600}
+.m{font-family:var(--m);font-size:10pt}
+.em{color:var(--ember);font-weight:600}
+.strip{display:flex;gap:0;margin:15pt 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+.strip div{flex:1;padding:9pt 0 10pt;border-right:1px solid var(--rule)}
+.strip div:last-child{border-right:0}
+.strip .n{font-family:var(--m);font-size:19pt;font-weight:700;letter-spacing:-.02em;color:var(--ember);line-height:1}
+.strip .n.t{color:var(--temper)}
+.strip .n.d{color:var(--ink)}
+.strip .l{font-size:8.1pt;color:var(--soft);line-height:1.3;margin-top:4pt;padding-right:9pt}
+.box{background:var(--emberbg);border:1px solid #f0dcbd;border-radius:4pt;padding:10pt 13pt;margin-top:4pt}
+.box .h{font-family:var(--f);font-size:9.5pt;font-weight:800;color:var(--ember);margin-bottom:5pt}
+.box code{font-family:var(--m);font-size:9pt;display:block;white-space:pre;color:var(--ink);margin:1.5pt 0}
+.foot{margin-top:13pt;padding-top:8pt;border-top:2px solid var(--ink);font-size:8.6pt;color:var(--soft);
+ display:flex;justify-content:space-between}
+</style></head><body>
+
+<div class="meta">OKX X Layer TapeOut Accelerate &nbsp;·&nbsp; elevator pitch</div>
+<h1>ANNEAL</h1>
+<div class="tag">An agent whose decision policy is public hardware — and which rewrites it when the evidence says it is wrong.</div>
+
+<hr>
+
+<p>Every AI agent you are asked to trust is a black box. ANNEAL's decision policy is <b>public hardware</b>: a netlist of NAND gates taped out on X Layer that anyone can read, run for free, and check you followed. It watches how its own decisions turn out, proves a better rulebook over every possible input, and publishes a new generation of itself for <span class="m">0.0013</span> OKB.</p>
+
+<p><b>It is not a plan.</b> Its generations are on chain as circuits of processor <b>ANNEAL</b> <span class="m">0x40Da653a117849622de158a74a3D9DFD27C66E4a</span>, which the agent issued and stocked itself. The first three were a backfill; <b>everything after them the agent published on its own.</b> Circuit #4 took two minutes: it read 12,434 live transactions, decided its own policy was wrong, synthesised a successor, proved it on all 4,096 inputs, paid the fee and taped it out. Nobody approved that transaction and nobody rebuilt the site for it.</p>
+
+<p>On <b>36,320 real X Layer transactions</b>, labelled by <span class="m">receipt.status</span> rather than by us, it stopped <span class="em">59.6%</span> of the failures <b>as it ran</b> — every transaction judged by the circuit that was live when it arrived — while blocking <span class="em">0.37%</span> of good traffic. Trained on half and scored on the half it never saw, <span class="em">75.9%</span>. CHAIN-DATA.md gives both, and says what is wrong with them.</p>
+
+<div class="strip">
+  <div><div class="n">59.6%</div><div class="l">of failures stopped as it ran, each judged by the circuit live at the time</div></div>
+  <div><div class="n t">0.37%</div><div class="l">of good traffic got in the way — 3 in every 1,000</div></div>
+  <div><div class="n d">75.9%</div><div class="l">trained on half, scored on the half it never saw</div></div>
+  <div><div class="n d">8</div><div class="l">generations on chain, five of them published unattended</div></div>
+</div>
+
+<div class="box">
+  <div class="h">None of it has to be taken on trust — every check is a free read</div>
+  <code>git clone https://github.com/cyber-ND/anneal &amp;&amp; cd anneal</code>
+  <code>node scripts/audit.mjs      # 129 checks, no network, no dependencies</code>
+  <code>node scripts/validate.mjs   # 25 checks against X Layer mainnet</code>
+</div>
+
+<div class="foot">
+  <div><b style="font-family:var(--f);color:var(--ink)">ANNEAL</b> &nbsp; anneal.brainycyber.com &nbsp;·&nbsp; github.com/cyber-ND/anneal</div>
+  <div>X Layer &nbsp;·&nbsp; chainId 196</div>
+</div>
+
+</body></html>
